@@ -1,7 +1,7 @@
 /**
  * 【模块职责】预约提交、并发冲突控制、幂等保障、审批/驳回、取消与异常终止核心引擎
  * 【对应需求编号】FR03, FR04, FR05, FR06, UC01, UC02, UC03, BR01-BR08
- * 【负责成员】樊军政
+ * 【负责成员】张林杰
  */
 import crypto from 'node:crypto';
 import { getSettings, toSqlVal, withTransaction } from '../db.js';

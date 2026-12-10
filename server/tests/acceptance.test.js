@@ -1,7 +1,7 @@
 /**
  * 【模块职责】TC01–TC12 全量核心验收测试及边界安全/规则测试（node --test）
  * 【对应需求编号】TC01-TC12, FR01-FR12, BR01-BR10, NFR02-NFR05
- * 【负责成员】樊军政、张林杰、江南、赖志鹏
+ * 【负责成员】张林杰（主责）、樊军政、江南、赖志鹏
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

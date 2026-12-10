@@ -287,13 +287,13 @@ def main():
         ("幂等与乐观锁字段", "reservations 含 UNIQUE(applicant_id, idempotency_key) 与 version 版本号"),
         ("生产平滑迁移设计", "文档同步提供 PostgreSQL btree_gist EXCLUDE USING GIST 1:1 参考 DDL")
     ], font_size=13, space_after=11)
-    add_notes(s3, "【P3 架构与数据库｜主讲：樊军政】架构上我们选择了 Node.js 22 零第三方依赖后端加 React 前端，确保在任何电脑开箱即跑。数据库设计了 14 张表和 7 个底层触发器，即便未来迁移到 PostgreSQL，也可直接用 GIST 排他约束无缝替换。")
+    add_notes(s3, "【P3 架构与数据库｜主讲：张林杰（核心技术负责）】架构上我们选择了 Node.js 22 零第三方依赖后端加 React 前端，确保在任何电脑开箱即跑。数据库由我主导设计了 14 张表和 7 个底层触发器，即便未来迁移到 PostgreSQL，也可直接用 GIST 排他约束无缝替换。")
 
     # =====================================================
-    # P4: 核心模块 1 - 樊军政
+    # P4: 核心模块 1 - 张林杰（核心技术负责）
     # =====================================================
     s4 = prs.slides.add_slide(blank)
-    add_header_footer(s4, 4, "三、核心模块（一）：三层防重并发引擎与时段推荐", "负责人：樊军政（组长） | 文件：reservationService.js, recommendationService.js", cfg)
+    add_header_footer(s4, 4, "三、核心模块（一）：三层防重并发引擎与时段推荐", "负责人：张林杰（核心技术负责） | 文件：db.js, reservationService.js, recommendationService.js, app.js", cfg)
 
     boxes = [
         ("第 1 层：请求幂等去重", "前置携带 UUID idempotencyKey\nUNIQUE(applicant_id, idempotency_key)\n弱网连点/重放 20 次仅生成 1 条记录", BLUE_LIGHT, BLUE),
@@ -315,13 +315,13 @@ def main():
         ("推荐排序策略（4级排序）", "当提交 返回 409 冲突时，检索未来 7 天满足容量与设备硬约束的 30 分钟对齐空闲段：按「同场地优先 → 时间偏差绝对值升序 → 开始时间升序 → 场地编号升序」输出前 3 方案"),
         ("推荐不预占安全原则", "推荐方案不锁定任何资源；申请人一键回填提交时，必须重新走完整 FR03 校验（TC10 已验证被抢占后拒绝冲突）")
     ], font_size=13, space_after=9)
-    add_notes(s4, "【P4 核心模块一｜主讲：樊军政】我负责预约引擎和时段推荐。重点解决两个问题：一是通过幂等键、BEGIN IMMEDIATE 写事务和数据库触发器三层协同彻底消灭超卖；二是 409 冲突时调用 recommendSlots 在未来 7 天按四级排序推荐最多 3 个方案，且严格做到只推荐不预占。")
+    add_notes(s4, "【P4 核心模块一｜主讲：张林杰（核心技术负责）】由我主导的预约引擎与冲突推荐模块重点解决两个核心难点：一是通过幂等键、BEGIN IMMEDIATE 写事务和数据库触发器三层协同彻底消灭超卖；二是 409 冲突时调用 recommendSlots 在未来 7 天按四级排序推荐最多 3 个方案，且严格做到只推荐不预占。")
 
     # =====================================================
     # P5: 核心模块 2 - 赖志鹏
     # =====================================================
     s5 = prs.slides.add_slide(blank)
-    add_header_footer(s5, 5, "三、核心模块（二）：前端交互设计与预约全流程体验", "负责人：赖志鹏 | 文件：App.jsx, VenuesPage.jsx, BookingPage.jsx, MyReservationsPage.jsx", cfg)
+    add_header_footer(s5, 5, "三、核心模块（二）：前端校园门户与三级钻取交互", "负责人：赖志鹏 | 文件：App.jsx, VenuesPage.jsx, VenueDetailPage.jsx, BookingPage.jsx, ProfilePage.jsx", cfg)
 
     add_framed_screenshot(s5, SCREEN_DIR / "02-venues-schedule.png", 0.58, 1.3, 5.85, "图1 场地多条件筛选与隐私脱敏按日时间表（1366×768）")
     add_framed_screenshot(s5, SCREEN_DIR / "03-booking-recommendations.png", 6.88, 1.3, 5.85, "图2 冲突检测与 FR12 未来7天推荐方案一键回填")
@@ -352,10 +352,10 @@ def main():
     add_notes(s6, "【P6 核心模块三｜主讲：江南】大家好，我是江南，负责认证权限、审批工作台和场地停用维护。后端严格做到每请求实时鉴权，双角色管理员严禁自批；右图停用场地时必须先预览受影响预约，确认后在同一事务内取消并下发通知，且若存在已签到活动会直接拒绝普通停用。")
 
     # =====================================================
-    # P7: 核心模块 4 - 张林杰
+    # P7: 核心模块 4 - 张林杰（核心技术负责）/ 樊军政（站内通知）
     # =====================================================
     s7 = prs.slides.add_slide(blank)
-    add_header_footer(s7, 7, "三、核心模块（四）：核验签到、自动结算与统计口径", "负责人：张林杰 | 文件：checkinService.js, reconcileService.js, statsService.js, notificationService.js", cfg)
+    add_header_footer(s7, 7, "三、核心模块（四）：核验签到、双保险结算、通知与统计", "负责人：张林杰（核心技术负责）、樊军政（站内通知） | 文件：checkinService.js, reconcileService.js, statsService.js, notificationService.js", cfg)
 
     add_framed_screenshot(s7, SCREEN_DIR / "07-checkin-stats.png", 0.58, 1.3, 5.85, "图5 核验签到与标准口径使用率统计及 CSV 导出")
     add_framed_screenshot(s7, SCREEN_DIR / "08-admin-audit.png", 6.88, 1.3, 5.85, "图6 系统管理后台与不可篡改审计日志检索")
@@ -366,7 +366,7 @@ def main():
         ("定时 + 惰性双保险结算与通知重试", "后台 30s 调度 + 读写入口实时结算到期状态；通知同事务落库，发送失败记录 task_logs 且绝不回滚业务，支持去重重试"),
         ("停用区间差集算占用率", "分子取区间裁剪的已批/已签/已完成分钟之和；分母取开放段减去 ACTIVE 停用差集，分母为 0 显示“不适用”")
     ], font_size=12.5, space_after=6)
-    add_notes(s7, "【P7 核心模块四｜主讲：张林杰】大家好，我是张林杰，负责数据库、签到统计、自动状态流转、通知及测试运维。这里最大的细节是统计口径：分母采用开放规则与停用区间的精确差集，防止多段停用重复扣减；同时通知失败绝不回滚审批结果，并在管理后台留痕可重试。")
+    add_notes(s7, "【P7 核心模块四｜主讲：张林杰 / 樊军政】这一部分由我负责核验签到、自动结算与统计口径，组长樊军政协同完成站内通知投递与重试。统计分母采用开放规则与停用区间的精确差集，防止重复扣减；通知失败绝不回滚审批结果，并在管理后台留痕可重试。")
 
     # =====================================================
     # P8: 现场作品演示动线
@@ -422,7 +422,7 @@ def main():
     add_header_footer(s9, 9, "五、自动化验收测试结果（TC01–TC12）", "基于 node --test 全自动端到端验证 · 真实运行 0 失败", cfg)
 
     add_rect(s9, 0.55, 1.22, 12.23, 0.72, GREEN_LIGHT, border_color=GREEN)
-    add_text_box(s9, 0.75, 1.35, 11.8, 0.45, "实测结论：npm test 共执行 13 项自动化测试套件，13 / 13 全部通过（0 Failed, 0 Skipped），总耗时 2.01 秒", font_size=16, bold=True, color=GREEN, align=PP_ALIGN.CENTER)
+    add_text_box(s9, 0.75, 1.35, 11.8, 0.45, "实测结论：npm test 共执行 14 项自动化测试套件，14 / 14 全部通过（0 Failed, 0 Skipped），总耗时 2.14 秒", font_size=16, bold=True, color=GREEN, align=PP_ALIGN.CENTER)
 
     add_table_styled(
         s9,
@@ -439,12 +439,12 @@ def main():
             ["TC07", "停用预览列出未来受影响记录并批量取消通知，与并发申请零重叠；已签到预约阻断普通停用", "135.5 ms", "PASS"],
             ["TC08–TC09", "签到窗口[-15m, +15m]两端包含且重复幂等，超时 1s 记未到场；通知失败不回退业务且重试去重", "195.9 ms", "PASS"],
             ["TC10–TC11", "推荐方案被抢占后重选必须重走 FR03 校验；在线热备份 -> 物理删库 -> 恢复 integrity_check=ok", "135.0 ms", "PASS"],
-            ["TC12+扩展", "8h开放扣2h停用=6h分母、分子3h算得占用率50%、0分母显示“不适用”；3条上限、限流429与HTTPS", "395.9 ms", "PASS"]
+            ["TC12+回归", "8h开放扣2h停用算得50%、0分母显示不适用；多场地统计隔离、规则重叠拦截、末位管理员保护、24:00边界", "528.2 ms", "PASS"]
         ],
         col_widths=[1.45, 8.65, 1.15, 0.98],
         font_size=11.5
     )
-    add_notes(s9, "【P9 验收测试｜主讲：张林杰】为了避免手工点点点的遗漏，我们把需求书第 10 章的全部 12 个核心用例和 4 个扩展边界写进了 acceptance.test.js，实测 13 项全部通过，仅需 2 秒钟即可完整复现。")
+    add_notes(s9, "【P9 验收测试｜主讲：张林杰】为了避免手工点点点的遗漏，我把需求书第 10 章的全部 12 个核心用例、4 个扩展边界及 4 项回归测试写进了 acceptance.test.js，实测 14 项全部通过，仅需 2.1 秒即可完整复现。")
 
     # =====================================================
     # P10: 压测与容灾实测
@@ -489,45 +489,45 @@ def main():
     # P11: 小组分工与工作量明细
     # =====================================================
     s11 = prs.slides.add_slide(blank)
-    add_header_footer(s11, 11, "七、小组分工协作与工作量明细", "4 人协同开发 · 模块边界清晰 · 交叉复核代码与口径", cfg)
+    add_header_footer(s11, 11, "七、小组分工协作与工作量明细", "核心技术牵头与模块化协同 · 4 人交叉复核代码与口径", cfg)
 
     add_table_styled(
         s11,
         0.55,
-        1.35,
+        1.32,
         12.23,
-        5.5,
-        ["成员（角色）", "负责核心模块与功能范围", "主要交付源码 / 脚本 / 文档文件", "交叉复核责任"],
+        5.55,
+        ["成员（定位）", "负责核心模块与主要工作内容", "主要交付源码 / 脚本 / 文档文件", "核心定位与复核"],
         [
             [
-                f"{cfg['members'][0]['name']}\n({cfg['members'][0]['studentId']})",
-                cfg["members"][0]["modules"],
-                cfg["members"][0]["files"],
-                "复核前端页面操作流程"
-            ],
-            [
-                f"{cfg['members'][1]['name']}\n({cfg['members'][1]['studentId']})",
-                cfg["members"][1]["modules"],
-                cfg["members"][1]["files"],
-                "复核前后端接口与报错约定"
-            ],
-            [
-                f"{cfg['members'][2]['name']}\n({cfg['members'][2]['studentId']})",
-                cfg["members"][2]["modules"],
-                cfg["members"][2]["files"],
-                "复核统计口径与权限隔离"
-            ],
-            [
-                f"{cfg['members'][3]['name']}\n({cfg['members'][3]['studentId']})",
+                f"{cfg['members'][3]['name']}\n({cfg['members'][3]['role']}\n{cfg['members'][3]['studentId']})",
                 cfg["members"][3]["modules"],
                 cfg["members"][3]["files"],
-                "复核并发与冲突规则边界"
+                "核心技术总控\n(架构/并发引擎/测试/部署)"
+            ],
+            [
+                f"{cfg['members'][0]['name']}\n({cfg['members'][0]['role']}\n{cfg['members'][0]['studentId']})",
+                cfg["members"][0]["modules"],
+                cfg["members"][0]["files"],
+                "项目统筹\n(复核全流程验收口径)"
+            ],
+            [
+                f"{cfg['members'][1]['name']}\n({cfg['members'][1]['role']}\n{cfg['members'][1]['studentId']})",
+                cfg["members"][1]["modules"],
+                cfg["members"][1]["files"],
+                "前端门户主力\n(复核接口与交互边界)"
+            ],
+            [
+                f"{cfg['members'][2]['name']}\n({cfg['members'][2]['role']}\n{cfg['members'][2]['studentId']})",
+                cfg["members"][2]["modules"],
+                cfg["members"][2]["files"],
+                "鉴权运维主力\n(复核权限隔离与停用)"
             ]
         ],
-        col_widths=[1.8, 3.8, 4.6, 2.03],
-        font_size=11.5
+        col_widths=[1.95, 4.15, 4.05, 2.08],
+        font_size=10.5
     )
-    add_notes(s11, "【P11 分工与工作量】这是我们小组四名成员的实际模块分工与交付源码清单，每人均承担核心业务模块的代码编写、自动化测试与交叉复核任务。")
+    add_notes(s11, "【P11 分工与工作量】这是我们小组四名成员的实际模块分工与交付源码清单，由张林杰作为核心技术负责人主导总体架构、并发引擎、测试压测及云端部署，樊军政统筹项目进度与通知模块，赖志鹏、江南分别主攻前端校园门户与权限审批运维，形成清晰稳定的技术闭环。")
 
     # =====================================================
     # P12: 致谢与 Q&A

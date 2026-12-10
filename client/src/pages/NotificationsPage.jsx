@@ -1,7 +1,7 @@
 /**
  * 【模块职责】站内通知中心（状态通知展示与已读标记，已读不影响业务状态）
  * 【对应需求编号】FR09, 第8.1节
- * 【负责成员】张林杰
+ * 【负责成员】樊军政
  */
 import React, { useEffect, useState } from 'react';
 import { apiRequest, formatIsoLocal } from '../api.js';

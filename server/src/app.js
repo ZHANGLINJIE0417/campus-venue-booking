@@ -1,7 +1,7 @@
 /**
  * 【模块职责】HTTP/HTTPS请求路由分发、统一鉴权、脱敏错误处理与前端SPA静态资源托管
  * 【对应需求编号】第8.2节, NFR02, NFR03, NFR04, NFR09
- * 【负责成员】樊军政
+ * 【负责成员】张林杰
  */
 import fs from 'node:fs';
 import path from 'node:path';
