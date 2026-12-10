@@ -66,11 +66,19 @@ export const ROLE_LABELS = {
   SYS_ADMIN: '系统管理员'
 };
 
+export function formatEndHm(startIso, endIso) {
+  if (!endIso) return '';
+  if (startIso && endIso.slice(0, 10) !== startIso.slice(0, 10) && endIso.slice(11, 16) === '00:00') {
+    return '24:00';
+  }
+  return endIso.slice(11, 16);
+}
+
 export function formatTimeRange(startIso, endIso) {
   if (!startIso || !endIso) return '';
   const date = startIso.slice(0, 10);
   const s = startIso.slice(11, 16);
-  const e = endIso.slice(11, 16);
+  const e = formatEndHm(startIso, endIso);
   return `${date} ${s}~${e}`;
 }
 

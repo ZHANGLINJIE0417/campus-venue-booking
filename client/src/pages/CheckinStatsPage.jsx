@@ -21,14 +21,14 @@ export default function CheckinStatsPage() {
   const [endDate, setEndDate] = useState(addDaysDateStr(todayBeijingDate(), 7));
   const [stats, setStats] = useState(null);
 
-  const handleLookup = async (e) => {
+  const handleLookup = async (e, { keepMsg = false } = {}) => {
     if (e) e.preventDefault();
     if (!reservationNo.trim()) {
       setError('请输入预约编号');
       return;
     }
     setError('');
-    setMsg('');
+    if (!keepMsg) setMsg('');
     try {
       const data = await apiRequest(`/api/checkins/lookup?reservationNo=${encodeURIComponent(reservationNo.trim())}`);
       setLookup(data);
@@ -48,8 +48,8 @@ export default function CheckinStatsPage() {
         method: 'POST',
         body: { reservationNo: lookup.reservation.reservationNo }
       });
-      setMsg(data.alreadyCheckedIn ? '该预约已完成过签到（幂等返回）' : '核验签到成功！');
-      await handleLookup();
+      setMsg(data.alreadyCheckedIn ? '该预约已完成签到，无需重复登记' : '核验签到成功！');
+      await handleLookup(null, { keepMsg: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -69,7 +69,7 @@ export default function CheckinStatsPage() {
       });
       setMsg('已记录现场异常终止并释放后续时段');
       setTerminateOpen(false);
-      await handleLookup();
+      await handleLookup(null, { keepMsg: true });
     } catch (err) {
       setError(err.message);
       setTerminateOpen(false);
@@ -80,6 +80,14 @@ export default function CheckinStatsPage() {
 
   const loadStats = async () => {
     setError('');
+    if (!startDate || !endDate) {
+      setError('请选择完整的统计起止日期');
+      return;
+    }
+    if (endDate < startDate) {
+      setError('结束日期不能早于开始日期');
+      return;
+    }
     try {
       const data = await apiRequest(`/api/stats?startDate=${startDate}&endDate=${endDate}`);
       setStats(data);
@@ -211,6 +219,12 @@ export default function CheckinStatsPage() {
                 href={`/api/stats/export?startDate=${startDate}&endDate=${endDate}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={(e) => {
+                  if (!startDate || !endDate || endDate < startDate) {
+                    e.preventDefault();
+                    setError('请先选择有效的统计起止日期（结束日期不得早于开始日期）');
+                  }
+                }}
               >
                 导出汇总 CSV
               </a>

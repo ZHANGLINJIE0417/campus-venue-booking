@@ -146,6 +146,24 @@ export function updateUser(db, targetUserId, payload, user, nowMs = Date.now(), 
   if (!name) throw validationError('姓名不能为空', 'name');
   if (password !== null && password.length < 6) throw validationError('新密码长度不得少于 6 位', 'password');
 
+  const existingRoles = JSON.parse(existing.roles_json || '[]');
+  const wasSysAdmin = existingRoles.includes('SYS_ADMIN') && existing.is_enabled === 1;
+  const keepsSysAdmin = roles.includes('SYS_ADMIN') && isEnabled;
+  if (wasSysAdmin && !keepsSysAdmin) {
+    const otherSysAdmins = db.prepare(`
+      SELECT roles_json FROM users WHERE is_enabled = 1 AND id != ?
+    `).all(targetUserId).filter((u) => {
+      try {
+        return JSON.parse(u.roles_json || '[]').includes('SYS_ADMIN');
+      } catch {
+        return false;
+      }
+    });
+    if (otherSysAdmins.length === 0) {
+      throw validationError('系统至少须保留一名已启用的系统管理员，不可停用或移除其角色', 'roles');
+    }
+  }
+
   return withTransaction(db, () => {
     if (password !== null) {
       const pwHash = hashPassword(password);
@@ -203,6 +221,16 @@ export function getAdminSettings(db, user) {
   return getSettings(db);
 }
 
+const SETTING_LABELS = {
+  min_advance_hours: '最小提前小时数',
+  max_advance_days: '最大提前天数',
+  max_active_reservations_per_user: '单人未结束预约上限',
+  pending_ttl_hours: '待审批最长保留小时',
+  cancel_cutoff_hours: '自助取消截止小时数',
+  checkin_before_minutes: '签到提前分钟数',
+  checkin_after_minutes: '签到延后分钟数'
+};
+
 export function updateAdminSettings(db, payload, user, nowMs = Date.now(), requestId = 'settings-update') {
   requireSysAdmin(user);
   const allowedKeys = Object.keys(DEFAULT_SETTINGS);
@@ -211,11 +239,12 @@ export function updateAdminSettings(db, payload, user, nowMs = Date.now(), reque
   for (const key of allowedKeys) {
     if (payload[key] !== undefined) {
       const val = Number(payload[key]);
+      const label = SETTING_LABELS[key] || key;
       if (!Number.isInteger(val) || val < 0 || val > 3650) {
-        throw validationError(`参数 ${key} 须为合法非负整数`, key);
+        throw validationError(`${label}须为 0 到 3650 之间的整数`, key);
       }
       if (['min_advance_hours', 'max_advance_days', 'max_active_reservations_per_user', 'pending_ttl_hours', 'cancel_cutoff_hours'].includes(key) && val < 1) {
-        throw validationError(`参数 ${key} 须大于等于 1`, key);
+        throw validationError(`${label}须大于等于 1`, key);
       }
       updates[key] = String(val);
     }

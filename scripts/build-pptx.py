@@ -107,7 +107,7 @@ def add_bullets(slide, left, top, width, height, items, font_size=13.5, color=TE
     return tb
 
 
-def add_header_footer(slide, page_num, title, subtitle, cfg):
+def add_header_footer(slide, page_num, title, subtitle, cfg, badge_text=None):
     set_bg(slide, BG)
     # 顶部深色条
     add_rect(slide, 0, 0, 13.333, 0.95, NAVY, rounded=False)
@@ -115,8 +115,19 @@ def add_header_footer(slide, page_num, title, subtitle, cfg):
     add_text_box(slide, 0.55, 0.14, 10.5, 0.44, title, font_size=22, bold=True, color=WHITE)
     add_text_box(slide, 0.55, 0.57, 11.0, 0.3, subtitle, font_size=12, color=RGBColor(148, 163, 184))
     # 右上角页码胶囊
-    add_rect(slide, 11.95, 0.25, 0.85, 0.42, BLUE, rounded=True)
-    add_text_box(slide, 11.95, 0.28, 0.85, 0.36, f"{page_num} / 12", font_size=12, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    add_rect(slide, 11.8, 0.25, 1.0, 0.42, BLUE, rounded=True)
+    add_text_box(
+        slide,
+        11.8,
+        0.28,
+        1.0,
+        0.36,
+        badge_text or f"{page_num} / 12",
+        font_size=12,
+        bold=True,
+        color=WHITE,
+        align=PP_ALIGN.CENTER,
+    )
     # 底部栏
     add_text_box(
         slide,
@@ -547,6 +558,135 @@ def main():
         "3. 停用恢复为何不恢复原预约？遵循 BR10，防止原申请人改约后发生二次冲突。\n"
         "4. 系统管理员能否审批？遵循 OWASP 职责分离原则，SYS_ADMIN 不自动拥有审批权，且权限每请求实时查库立即生效。"
     )
+
+    # =====================================================
+    # 附录 A1: Q&A 备用页 — SQLite 7 个底层硬约束触发器核心 SQL
+    # =====================================================
+    a1 = prs.slides.add_slide(blank)
+    add_header_footer(a1, 13, "附录 A1（答辩备用）：SQLite 7 个底层硬约束触发器", "应用层 BEGIN IMMEDIATE + 数据库触发器双保险，从存储引擎层面杜绝脏数据", cfg, badge_text="附录 A1")
+
+    add_rect(a1, 0.55, 1.25, 6.0, 5.65, WHITE, border_color=BORDER)
+    add_rect(a1, 0.55, 1.25, 6.0, 0.5, RGBColor(254, 242, 242), rounded=False)
+    add_text_box(a1, 0.75, 1.32, 5.6, 0.36, "1. occupancies 防重叠触发器（INSERT / UPDATE 共 2 个）", font_size=13.5, bold=True, color=RED)
+    sql_overlap = (
+        "CREATE TRIGGER trg_occupancies_no_overlap_insert\n"
+        "BEFORE INSERT ON occupancies\n"
+        "BEGIN\n"
+        "  SELECT CASE WHEN EXISTS (\n"
+        "    SELECT 1 FROM occupancies\n"
+        "    WHERE venue_id = NEW.venue_id\n"
+        "      AND start_ts < NEW.end_ts\n"
+        "      AND NEW.start_ts < end_ts\n"
+        "  ) THEN RAISE(ABORT, 'OCCUPANCY_OVERLAP')\n"
+        "  END;\n"
+        "END;"
+    )
+    add_rect(a1, 0.75, 1.9, 5.6, 3.05, RGBColor(248, 250, 252), border_color=BORDER)
+    add_text_box(a1, 0.9, 2.02, 5.3, 2.8, sql_overlap, font_size=11.5, color=NAVY)
+    add_text_box(
+        a1,
+        0.75,
+        5.12,
+        5.6,
+        1.6,
+        "• 左闭右开语义 [start_ts, end_ts)：10:00–12:00 与 12:00–13:00 满足 12:00 < 12:00 为假，允许首尾无缝衔接。\n"
+        "• reservation 与 closure 统一落表 occupancies，从数据库底层统一封堵并发撞车。",
+        font_size=12,
+        color=MUTED,
+    )
+
+    add_rect(a1, 6.8, 1.25, 5.98, 5.65, WHITE, border_color=BORDER)
+    add_rect(a1, 6.8, 1.25, 5.98, 0.5, BLUE_LIGHT, rounded=False)
+    add_text_box(a1, 7.0, 1.32, 5.55, 0.36, "2. 审计/历史防篡改 & 场地防误删触发器（共 5 个）", font_size=13.5, bold=True, color=BLUE)
+    add_bullets(a1, 7.0, 1.92, 5.55, 4.8, [
+        ("trg_history_no_update / no_delete（2 个）", "挂接于 reservation_history 表，BEFORE UPDATE/DELETE 直接 RAISE(ABORT, 'RESERVATION_HISTORY_IMMUTABLE')，确保预约流转轨迹只追加不可改写"),
+        ("trg_audit_no_update / no_delete（2 个）", "挂接于 audit_logs 表，BEFORE UPDATE/DELETE 直接 RAISE(ABORT, 'AUDIT_LOG_IMMUTABLE')，满足安全审计不可抵赖要求"),
+        ("trg_venues_no_delete_referenced（1 个）", "挂接于 venues 表，若 reservations 或 closures 存在关联引用则阻止 DELETE 并抛出 VENUE_HAS_HISTORY_RECORDS，历史快照永不悬空"),
+        ("PostgreSQL 1:1 迁移演进", "生产迁移时可直接利用 btree_gist 扩展创建 EXCLUDE USING GIST (venue_id WITH =, int8range(start_ts, end_ts, '[)') WITH &&)")
+    ], font_size=12.5, space_after=12)
+    add_notes(a1, "【附录 A1】若评委追问 SQLite 如何从底层防重与防篡改，可直接展示这 7 个触发器定义。")
+
+    # =====================================================
+    # 附录 A2: Q&A 备用页 — REST API 接口总览与状态码规范
+    # =====================================================
+    a2 = prs.slides.add_slide(blank)
+    add_header_footer(a2, 14, "附录 A2（答辩备用）：REST API 接口总览与状态码规范", "统一 Cookie/Bearer 会话鉴权 · 携带 X-Request-Id 全链路追踪 · 脱敏错误返回", cfg, badge_text="附录 A2")
+
+    add_table_styled(
+        a2,
+        0.55,
+        1.22,
+        12.23,
+        4.45,
+        ["业务域", "核心 REST 接口清单", "权限要求", "关键约束与特性"],
+        [
+            ["认证会话", "POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me", "公开 / 已登录", "scrypt 哈希、5次429限流、30分钟滑动过期"],
+            ["场地与日程", "GET /api/venues, GET /api/venues/:id, GET /api/venues/:id/schedule", "已登录用户", "普通申请人看时间表做隐私脱敏，管理员看详情"],
+            ["预约与推荐", "POST /api/reservations, GET /api/reservations/my, POST /api/recommendations", "申请人/管理员", "UUID 幂等去重、409 冲突返回最多 3 个推荐"],
+            ["审批与取消", "GET /api/reservations/approvals, POST /approve, /reject, /cancel", "所管场地管理员", "version 乐观锁、禁止自批、开场前 2h 自助取消"],
+            ["场地维护", "POST /api/venues, PATCH /:id, PUT /open-rules, POST /closures(/preview|/release)", "所管场地/系统管理员", "规则冲突拦截清单、停用影响预览与原子取消"],
+            ["签到与统计", "GET /api/checkins/lookup, POST /api/checkins, GET /api/stats(/export)", "所管场地管理员", "[-15m, +15m] 双闭窗口、停用差集占用率与 CSV"],
+            ["通知与管理", "GET/POST /api/notifications*, GET/POST/PATCH /api/admin/users, settings, audit-logs", "本人 / 系统管理员", "站内通知已读不影响业务、末位 SYS_ADMIN 防误锁"]
+        ],
+        col_widths=[1.45, 5.15, 1.85, 3.78],
+        font_size=10.5
+    )
+
+    add_rect(a2, 0.55, 5.82, 12.23, 1.12, WHITE, border_color=BORDER)
+    add_text_box(
+        a2,
+        0.75,
+        5.92,
+        11.8,
+        0.92,
+        "统一 HTTP 状态码规范：200/201 成功（幂等命中返回 200）  |  400 参数或业务规则校验失败（返回具体 field）  |  401 未登录或会话超时\n"
+        "403 越权、跨场地审批或自批拦截  |  404 资源不存在  |  409 区间冲突（附 FR12 推荐方案）或乐观锁版本冲突  |  429 登录失败限流",
+        font_size=12,
+        color=TEXT,
+    )
+    add_notes(a2, "【附录 A2】展示全系统 28 个 RESTful API 的分层、实时权限隔离及标准化错误码约定。")
+
+    # =====================================================
+    # 附录 A3: Q&A 备用页 — 8 状态机流转矩阵与双保险结算
+    # =====================================================
+    a3 = prs.slides.add_slide(blank)
+    add_header_footer(a3, 15, "附录 A3（答辩备用）：预约 8 状态机完整流转与双保险结算", "占用资源态（PENDING / APPROVED / CHECKED_IN）与 5 类终态严格隔离", cfg, badge_text="附录 A3")
+
+    add_table_styled(
+        a3,
+        0.55,
+        1.22,
+        12.23,
+        4.3,
+        ["当前状态", "触发条件 / 操作人", "目标状态", "occupancies 占用表动作", "关键约束条件"],
+        [
+            ["新建", "申请人提交预约", "PENDING（待审批）", "写入 RESERVATION 占用", "提前 24h–14d、1–4h 不跨日、<=3条"],
+            ["PENDING", "所管场地管理员批准", "APPROVED（已批准）", "保持占用", "非本人申请、version 匹配、未过期"],
+            ["PENDING", "管理员驳回 / 申请人取消 / 停用", "REJECTED / CANCELLED", "立即删除释放时段", "驳回与停用强制填写 1–200 字原因"],
+            ["PENDING", "超过 min(24h, 开始前2h)", "EXPIRED（已失效）", "立即删除释放时段", "定时 30s + 事务内惰性结算双兜底"],
+            ["APPROVED", "开场前 >=2h 取消 / 管理员取消", "CANCELLED（已取消）", "立即删除释放时段", "不足 2h 仅管理员填原因可取消"],
+            ["APPROVED", "[-15m, +15m] 管理员核验签到", "CHECKED_IN（已签到）", "保持占用", "窗口两端包含，重复签到幂等返回"],
+            ["APPROVED", "超过开始后 15m 未签到", "NO_SHOW（未到场）", "立即删除释放时段", "自动结算且禁止补签"],
+            ["CHECKED_IN", "正常结束 / 现场异常终止", "COMPLETED / CANCELLED", "结束或终止后释放", "异常终止须管理员填原因并记审计"]
+        ],
+        col_widths=[1.4, 2.75, 2.35, 2.35, 3.38],
+        font_size=10.5
+    )
+
+    add_rect(a3, 0.55, 5.68, 12.23, 1.25, GREEN_LIGHT, border_color=GREEN)
+    add_text_box(
+        a3,
+        0.75,
+        5.8,
+        11.8,
+        1.0,
+        "定时 + 惰性双保险结算机制：\n"
+        "• 后台 scheduler 每 30 秒扫描一次到期 PENDING / APPROVED / CHECKED_IN 记录并自动结算；\n"
+        "• 所有写入事务及空闲查询入口均先执行 reconcileExpiredStatuses(..., { inTransaction: true })，确保即使在到期后第 1 秒访问，也不会读取或审批已失效记录。",
+        font_size=12,
+        color=TEXT,
+    )
+    add_notes(a3, "【附录 A3】完整说明 8 个业务状态之间的合法转移路径、占用表释放时机以及 30 秒定时+惰性结算的双重可靠性。")
 
     prs.save(str(OUT_PPTX))
     print(f"Generated PPTX: {OUT_PPTX}")

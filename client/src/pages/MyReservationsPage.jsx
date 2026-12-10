@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { apiRequest, formatIsoLocal, formatTimeRange } from '../api.js';
 import { ConfirmModal, StatusBadge } from '../components/ConfirmModal.jsx';
 
-export default function MyReservationsPage() {
+export default function MyReservationsPage({ onDataChanged }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -62,6 +62,7 @@ export default function MyReservationsPage() {
       setMsg(`预约 ${cancelTarget.reservationNo} 已取消并释放时段`);
       setCancelTarget(null);
       loadList(page, statusFilter);
+      onDataChanged?.();
       if (detail && detail.id === cancelTarget.id) {
         openDetail(cancelTarget.id);
       }
@@ -184,7 +185,7 @@ export default function MyReservationsPage() {
               <div><strong>处理说明：</strong>{detail.decisionReason || '暂无'}</div>
             </div>
           </div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>状态流转追踪（不可篡改历史）</div>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>状态流转追踪</div>
           <div className="table-wrap">
             <table>
               <thead>

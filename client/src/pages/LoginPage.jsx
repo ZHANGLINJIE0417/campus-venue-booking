@@ -54,36 +54,69 @@ export default function LoginPage({ onLoginSuccess }) {
               style={{ maxWidth: '260px', width: '100%', height: 'auto', display: 'block', marginBottom: 16 }}
             />
             <h1 style={{ margin: '0 0 6px', fontSize: 19, color: '#163a70', fontWeight: 700 }}>
-              面向校园社团的活动场地预约与冲突管理系统
+              华南师范大学校园活动场地预约平台
             </h1>
-            <p style={{ margin: '0 0 16px', fontSize: 13, color: '#475569' }}>
-              数据科学与工程学院《软件工程》课程项目 · 集中管理大学城校园社团活动室、会议室与报告厅预约。
+            <p style={{ margin: '0 0 14px', fontSize: 13, color: '#475569' }}>
+              统一办理大学城校区社团活动室、会议室、报告厅及排练厅的在线预约与日程查询。
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5, color: '#334155' }}>
-              <div style={{ background: '#ffffff', border: '1px solid #dce3ec', borderLeft: '3px solid #1b4f9c', borderRadius: 6, padding: '9px 12px' }}>
-                <strong style={{ color: '#163a70' }}>按日透明日程与隐私保护</strong>
-                <div style={{ marginTop: 2, color: '#475569' }}>查看各楼栋房间实时空闲时段；他人预约仅展示占用状态，隐藏具体活动详情。</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ borderLeft: '3px solid #1b4f9c', paddingLeft: 8, fontSize: 14, fontWeight: 700, color: '#163a70' }}>
+                通知公告
+              </span>
+              <span style={{ fontSize: 11.5, color: '#64748b' }}>大学城校区</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9, fontSize: 12.5, color: '#334155' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dce3ec', borderRadius: 6, padding: '10px 12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <span className="badge badge-blue" style={{ fontSize: 11, padding: '1px 6px' }}>置顶</span>
+                    <strong style={{ color: '#163a70', fontSize: 12.5 }}>关于本学期社团活动场地开放预约安排的通知</strong>
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#94a3b8', whiteSpace: 'nowrap' }}>12-08</span>
+                </div>
+                <div style={{ color: '#475569', lineHeight: 1.55 }}>
+                  大学城校区学生活动中心、文体馆等公共活动场地每日 08:00–22:00 面向校内注册社团免费开放，请至少提前 24 小时提交预约申请，单次 1–4 小时。
+                </div>
               </div>
-              <div style={{ background: '#ffffff', border: '1px solid #dce3ec', borderLeft: '3px solid #0f7b53', borderRadius: 6, padding: '9px 12px' }}>
-                <strong style={{ color: '#0f7b53' }}>强一致防重与冲突时段推荐</strong>
-                <div style={{ marginTop: 2, color: '#475569' }}>数据库层左闭右开区间锁控并发不撞车，冲突时推荐未来 7 天满足条件方案。</div>
+
+              <div style={{ background: '#ffffff', border: '1px solid #dce3ec', borderRadius: 6, padding: '10px 12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <span className="badge badge-teal" style={{ fontSize: 11, padding: '1px 6px' }}>通知</span>
+                    <strong style={{ color: '#1e293b', fontSize: 12.5 }}>关于规范活动到场核验签到与自助取消的通知</strong>
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#94a3b8', whiteSpace: 'nowrap' }}>12-06</span>
+                </div>
+                <div style={{ color: '#475569', lineHeight: 1.55 }}>
+                  已批准预约须于活动开始前 15 分钟至开始后 15 分钟内配合值班管理员完成核验签到；行程变动请至少提前 2 小时在线取消，及时释放时段。
+                </div>
               </div>
-              <div style={{ background: '#ffffff', border: '1px solid #dce3ec', borderLeft: '3px solid #64748b', borderRadius: 6, padding: '9px 12px' }}>
-                <strong style={{ color: '#334155' }}>借用开放规范</strong>
-                <div style={{ marginTop: 2, color: '#475569' }}>北京时间 08:00–22:00 开放 · 提前 24 小时至 14 天预约 · 单次 1–4 小时不跨日。</div>
+
+              <div style={{ background: '#ffffff', border: '1px solid #dce3ec', borderRadius: 6, padding: '10px 12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <span className="badge badge-amber" style={{ fontSize: 11, padding: '1px 6px' }}>维护</span>
+                    <strong style={{ color: '#1e293b', fontSize: 12.5 }}>部分场馆多媒体设备例行巡检提示</strong>
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#94a3b8', whiteSpace: 'nowrap' }}>12-03</span>
+                </div>
+                <div style={{ color: '#475569', lineHeight: 1.55 }}>
+                  近期将分批对各楼栋投影仪、音响及灯光设备进行巡检维护，涉及临时停用时段将在对应场馆日程页标示，请各社团提前查阅。
+                </div>
               </div>
             </div>
           </div>
 
-          <div style={{ marginTop: 18, fontSize: 12, color: '#64748b' }}>
-            大数据 2 班「伍贰伍」小组 · 指导教师：陈纪龙
+          <div style={{ marginTop: 16, fontSize: 12, color: '#64748b' }}>
+            华南师范大学大学城校区 · 社团活动场地服务中心
           </div>
         </div>
 
         <div style={{ padding: '26px', background: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <h2 style={{ margin: '0 0 4px', fontSize: 18, color: '#0f172a' }}>统一账号登录</h2>
-          <p style={{ margin: '0 0 16px', fontSize: 12.5, color: '#64748b' }}>请输入预约系统账号与密码</p>
+          <p style={{ margin: '0 0 16px', fontSize: 12.5, color: '#64748b' }}>请输入校园场地预约账号与密码</p>
 
           {error && <div className="alert alert-error">{error}</div>}
           <form onSubmit={handleSubmit}>
@@ -114,7 +147,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
           <div style={{ marginTop: 18, borderTop: '1px solid #dce3ec', paddingTop: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#334155' }}>课程演示体验账号（密码 Demo@123456）</span>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#334155' }}>快捷体验账号（默认密码 Demo@123456）</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"

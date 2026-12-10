@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { apiRequest, formatIsoLocal, ROLE_LABELS } from '../api.js';
 import { ConfirmModal } from '../components/ConfirmModal.jsx';
 
-export default function AdminPage() {
+export default function AdminPage({ onRefreshUser }) {
   const [tab, setTab] = useState('users');
   const [users, setUsers] = useState([]);
   const [venues, setVenues] = useState([]);
@@ -86,18 +86,23 @@ export default function AdminPage() {
     setError('');
     setMsg('');
     try {
+      const body = {
+        name: editingUser.name,
+        roles: editingUser.roles,
+        isEnabled: editingUser.isEnabled,
+        managedVenueIds: editingUser.managedVenueIds
+      };
+      if (editingUser.password && editingUser.password.trim()) {
+        body.password = editingUser.password;
+      }
       await apiRequest(`/api/admin/users/${editingUser.id}`, {
         method: 'PATCH',
-        body: {
-          name: editingUser.name,
-          roles: editingUser.roles,
-          isEnabled: editingUser.isEnabled,
-          managedVenueIds: editingUser.managedVenueIds
-        }
+        body
       });
       setMsg(`账号 ${editingUser.username} 权限配置已更新，下一次请求立即生效`);
       setEditingUser(null);
-      loadAll();
+      await loadAll();
+      await onRefreshUser?.();
     } catch (err) {
       setError(err.message);
     }
@@ -207,7 +212,7 @@ export default function AdminPage() {
                       <td>{u.isEnabled ? <span className="badge badge-green">启用</span> : <span className="badge badge-red">已停用</span>}</td>
                       <td>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingUser({ ...u })}>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingUser({ ...u, password: '' })}>
                             配置角色与场地
                           </button>
                           <button type="button" className="btn btn-danger btn-sm" onClick={() => setToggleTarget(u)}>
@@ -228,6 +233,15 @@ export default function AdminPage() {
                 <h3 style={{ marginTop: 0 }}>配置账号：{editingUser.username}</h3>
                 <form onSubmit={handleSaveUserEdit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div className="field"><label>姓名</label><input value={editingUser.name} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} /></div>
+                  <div className="field">
+                    <label>重置密码（选填，留空不修改）</label>
+                    <input
+                      type="password"
+                      value={editingUser.password || ''}
+                      onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                      placeholder="如需重置请输入至少 6 位新密码"
+                    />
+                  </div>
                   <div className="field">
                     <label>角色</label>
                     <div style={{ display: 'flex', gap: 12 }}>
@@ -291,13 +305,13 @@ export default function AdminPage() {
         <div className="card">
           <h3 className="card-title">业务参数集中配置</h3>
           <form onSubmit={handleSaveSettings} className="grid-3">
-            <div className="field"><label>最小提前小时数</label><input type="number" value={settings.min_advance_hours} onChange={(e) => setSettings({ ...settings, min_advance_hours: Number(e.target.value) })} /></div>
-            <div className="field"><label>最大提前天数</label><input type="number" value={settings.max_advance_days} onChange={(e) => setSettings({ ...settings, max_advance_days: Number(e.target.value) })} /></div>
-            <div className="field"><label>单人未结束预约上限</label><input type="number" value={settings.max_active_reservations_per_user} onChange={(e) => setSettings({ ...settings, max_active_reservations_per_user: Number(e.target.value) })} /></div>
-            <div className="field"><label>待审批最长保留小时</label><input type="number" value={settings.pending_ttl_hours} onChange={(e) => setSettings({ ...settings, pending_ttl_hours: Number(e.target.value) })} /></div>
-            <div className="field"><label>自助取消截止(开始前小时)</label><input type="number" value={settings.cancel_cutoff_hours} onChange={(e) => setSettings({ ...settings, cancel_cutoff_hours: Number(e.target.value) })} /></div>
-            <div className="field"><label>签到提前分钟</label><input type="number" value={settings.checkin_before_minutes} onChange={(e) => setSettings({ ...settings, checkin_before_minutes: Number(e.target.value) })} /></div>
-            <div className="field"><label>签到延后分钟</label><input type="number" value={settings.checkin_after_minutes} onChange={(e) => setSettings({ ...settings, checkin_after_minutes: Number(e.target.value) })} /></div>
+            <div className="field"><label>最小提前小时数</label><input type="number" min="1" max="3650" value={settings.min_advance_hours} onChange={(e) => setSettings({ ...settings, min_advance_hours: Number(e.target.value) })} /></div>
+            <div className="field"><label>最大提前天数</label><input type="number" min="1" max="3650" value={settings.max_advance_days} onChange={(e) => setSettings({ ...settings, max_advance_days: Number(e.target.value) })} /></div>
+            <div className="field"><label>单人未结束预约上限</label><input type="number" min="1" max="3650" value={settings.max_active_reservations_per_user} onChange={(e) => setSettings({ ...settings, max_active_reservations_per_user: Number(e.target.value) })} /></div>
+            <div className="field"><label>待审批最长保留小时</label><input type="number" min="1" max="3650" value={settings.pending_ttl_hours} onChange={(e) => setSettings({ ...settings, pending_ttl_hours: Number(e.target.value) })} /></div>
+            <div className="field"><label>自助取消截止(开始前小时)</label><input type="number" min="1" max="3650" value={settings.cancel_cutoff_hours} onChange={(e) => setSettings({ ...settings, cancel_cutoff_hours: Number(e.target.value) })} /></div>
+            <div className="field"><label>签到提前分钟</label><input type="number" min="0" max="3650" value={settings.checkin_before_minutes} onChange={(e) => setSettings({ ...settings, checkin_before_minutes: Number(e.target.value) })} /></div>
+            <div className="field"><label>签到延后分钟</label><input type="number" min="0" max="3650" value={settings.checkin_after_minutes} onChange={(e) => setSettings({ ...settings, checkin_after_minutes: Number(e.target.value) })} /></div>
             <div style={{ display: 'flex', alignItems: 'flex-end' }}>
               <button type="submit" className="btn btn-primary">保存参数</button>
             </div>
@@ -340,7 +354,9 @@ export default function AdminPage() {
             <table>
               <thead><tr><th>时间</th><th>任务类型</th><th>状态</th><th>摘要</th><th>错误信息</th></tr></thead>
               <tbody>
-                {taskData.items.map((t) => (
+                {taskData.items.length === 0 ? (
+                  <tr><td colSpan={5} style={{ textAlign: 'center', color: '#64748b' }}>暂无后台任务执行记录</td></tr>
+                ) : taskData.items.map((t) => (
                   <tr key={t.id}>
                     <td>{formatIsoLocal(t.createdAt)}</td>
                     <td>{t.taskType}</td>
@@ -351,6 +367,33 @@ export default function AdminPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div style={{ marginTop: 16 }}>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>
+              待发送 / 失败通知队列（{taskData.pendingOrFailedNotifications?.length || 0} 条）
+            </div>
+            {(!taskData.pendingOrFailedNotifications || taskData.pendingOrFailedNotifications.length === 0) ? (
+              <div style={{ fontSize: 12.5, color: '#0f7b53' }}>当前无待重试或投递失败的站内通知。</div>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>时间</th><th>事件键</th><th>接收人ID</th><th>状态</th><th>重试次数</th><th>最后错误</th></tr></thead>
+                  <tbody>
+                    {taskData.pendingOrFailedNotifications.map((n) => (
+                      <tr key={n.id}>
+                        <td>{formatIsoLocal(n.createdAt)}</td>
+                        <td><code>{n.eventKey}</code></td>
+                        <td>{n.recipientId}</td>
+                        <td>{n.deliveryStatus}</td>
+                        <td>{n.retryCount}</td>
+                        <td>{n.lastError || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}

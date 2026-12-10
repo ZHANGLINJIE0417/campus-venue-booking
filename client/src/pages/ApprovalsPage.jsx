@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { apiRequest, formatIsoLocal, formatTimeRange } from '../api.js';
 import { ConfirmModal, StatusBadge } from '../components/ConfirmModal.jsx';
 
-export default function ApprovalsPage({ user }) {
+export default function ApprovalsPage({ user, onDataChanged }) {
   const [items, setItems] = useState([]);
   const [statusFilter, setStatusFilter] = useState('PENDING');
   const [loading, setLoading] = useState(false);
@@ -61,6 +61,7 @@ export default function ApprovalsPage({ user }) {
       }
       setActionModal(null);
       loadQueue(statusFilter);
+      onDataChanged?.();
     } catch (err) {
       setError(err.message);
       setActionModal(null);

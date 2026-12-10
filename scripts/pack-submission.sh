@@ -20,6 +20,7 @@ zip -r "$OUT_ZIP" \
   client/package.json \
   client/index.html \
   client/vite.config.js \
+  client/public \
   client/src \
   scripts \
   docs \

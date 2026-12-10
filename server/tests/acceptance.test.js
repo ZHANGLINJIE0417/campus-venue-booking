@@ -826,3 +826,93 @@ test('扩展规则：BR05最多3条未结束预约 + 修改开放规则冲突拦
     env.cleanup();
   }
 });
+
+test('回归测试：多场地统计隔离 + 开放规则重叠校验 + 末位系统管理员防误锁 + 24:00 跨零点边界', async () => {
+  const env = await createTestEnv('_reg');
+  try {
+    const stu3 = await loginAs(env.baseUrl, 'student3');
+    const adminA = await loginAs(env.baseUrl, 'admin_a');
+    const sysToken = await loginAs(env.baseUrl, 'sysadmin');
+
+    // 1. 为场地 1 配置 targetDay 延长开放至 24:00 (1440分钟) 的特殊日期规则，并创建 21:00-24:00 跨零点预约
+    const targetDay = '2026-12-18';
+    const extendedRules = [
+      ...Array.from({ length: 7 }, (_, i) => ({
+        ruleType: 'WEEKLY', dayOfWeek: i + 1, startMinute: 480, endMinute: 1320, isClosed: false
+      })),
+      { ruleType: 'DATE', specificDate: targetDay, startMinute: 480, endMinute: 1440, isClosed: false }
+    ];
+    const setDateRule = await api(env.baseUrl, 'PUT', '/api/venues/1/open-rules', {
+      token: adminA,
+      body: { rules: extendedRules }
+    });
+    assert.equal(setDateRule.status, 200, JSON.stringify(setDateRule.data));
+
+    const r24 = await api(env.baseUrl, 'POST', '/api/reservations', {
+      token: stu3,
+      body: {
+        venueId: 1,
+        title: '晚间至24点沙龙',
+        clubName: '软件沙龙',
+        attendeeCount: 15,
+        requiredEquipment: [],
+        startTime: formatBeijingIso(beijingDateMinuteToMs(targetDay, 1260)), // 21:00
+        endTime: formatBeijingIso(beijingDateMinuteToMs(targetDay, 1440)),   // 次日 00:00 (24:00)
+        idempotencyKey: 'reg-2400'
+      }
+    });
+    assert.equal(r24.status, 201, JSON.stringify(r24.data));
+
+    // 验证 schedule 中 endMinute 正确返回 1440
+    const sched = await api(env.baseUrl, 'GET', `/api/venues/1/schedule?date=${targetDay}`, { token: stu3 });
+    assert.equal(sched.status, 200);
+    const occ24 = sched.data.occupancies.find((o) => o.startMinute === 1260);
+    assert.ok(occ24, '21:00-24:00 occupancy should exist');
+    assert.equal(occ24.endMinute, 1440);
+
+    // 验证多场地统计隔离：当天 V101 有 1 条 PENDING，V201（venueId=2）应为 0 条 PENDING
+    const stats = await api(env.baseUrl, 'GET', `/api/stats?startDate=${targetDay}&endDate=${targetDay}`, { token: adminA });
+    assert.equal(stats.status, 200);
+    const v1Stats = stats.data.venues.find((v) => v.venueId === 1);
+    const v2Stats = stats.data.venues.find((v) => v.venueId === 2);
+    assert.equal(v1Stats.statusCounts.PENDING, 1);
+    assert.equal(v2Stats.statusCounts.PENDING, 0);
+
+    // 2. 开放规则同日重叠校验应被 400 拦截
+    const overlapRules = [
+      { ruleType: 'WEEKLY', dayOfWeek: 1, startMinute: 480, endMinute: 720, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 1, startMinute: 660, endMinute: 900, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 2, startMinute: 480, endMinute: 1320, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 3, startMinute: 480, endMinute: 1320, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 4, startMinute: 480, endMinute: 1320, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 5, startMinute: 480, endMinute: 1320, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 6, startMinute: 480, endMinute: 1320, isClosed: false },
+      { ruleType: 'WEEKLY', dayOfWeek: 7, startMinute: 480, endMinute: 1320, isClosed: false }
+    ];
+    const ruleOverlapRes = await api(env.baseUrl, 'PUT', '/api/venues/2/open-rules', {
+      token: adminA,
+      body: { rules: overlapRules }
+    });
+    assert.equal(ruleOverlapRes.status, 400);
+
+    // 3. 末位 SYS_ADMIN 防误锁：尝试停用或移除唯一 sysadmin 角色应返回 400
+    const usersList = await api(env.baseUrl, 'GET', '/api/admin/users?keyword=sysadmin', { token: sysToken });
+    assert.equal(usersList.status, 200);
+    const sysUser = usersList.data.items.find((u) => u.username === 'sysadmin');
+    assert.ok(sysUser);
+
+    const disableLast = await api(env.baseUrl, 'PATCH', `/api/admin/users/${sysUser.id}`, {
+      token: sysToken,
+      body: { isEnabled: false }
+    });
+    assert.equal(disableLast.status, 400);
+
+    const stripRole = await api(env.baseUrl, 'PATCH', `/api/admin/users/${sysUser.id}`, {
+      token: sysToken,
+      body: { roles: ['APPLICANT'] }
+    });
+    assert.equal(stripRole.status, 400);
+  } finally {
+    env.cleanup();
+  }
+});

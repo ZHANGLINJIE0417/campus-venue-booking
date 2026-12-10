@@ -13,7 +13,7 @@ import {
   parseIsoWithTimezone
 } from '../time.js';
 import { writeAuditLog } from './auditService.js';
-import { conflictError, forbiddenError, notFoundError, validationError } from './errors.js';
+import { AppError, conflictError, forbiddenError, notFoundError, validationError } from './errors.js';
 import { enqueueNotification } from './notificationService.js';
 import { recommendSlots } from './recommendationService.js';
 import { reconcileExpiredStatuses } from './reconcileService.js';
@@ -118,7 +118,9 @@ export function createReservation(db, payload, user, nowMs = Date.now(), request
   }
 
   let conflictInfo = null;
-  const createdOrExisting = withTransaction(db, () => {
+  let createdOrExisting = null;
+  try {
+    createdOrExisting = withTransaction(db, () => {
     const existing = db.prepare(`
       SELECT * FROM reservations
       WHERE applicant_id = ? AND idempotency_key = ?
@@ -292,7 +294,12 @@ export function createReservation(db, payload, user, nowMs = Date.now(), request
 
     const inserted = db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
     return { reservation: formatReservationRow(inserted), idempotentHit: false };
-  });
+    });
+  } catch (err) {
+    if (!(err instanceof AppError && err.message === 'OCCUPANCY_TRIGGER_CONFLICT')) {
+      throw err;
+    }
+  }
 
   if (!createdOrExisting && conflictInfo) {
     const recommendations = recommendSlots(db, { ...conflictInfo, nowMs });

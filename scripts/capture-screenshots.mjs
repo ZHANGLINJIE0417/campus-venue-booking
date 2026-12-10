@@ -27,6 +27,8 @@ class CDPClient {
     this.ws = new WebSocket(wsUrl);
     this.nextId = 1;
     this.pending = new Map();
+    this.consoleErrors = [];
+    this.pageErrors = [];
   }
 
   async connect() {
@@ -41,6 +43,12 @@ class CDPClient {
         this.pending.delete(msg.id);
         if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
         else resolve(msg.result);
+      } else if (msg.method === 'Runtime.exceptionThrown') {
+        const details = msg.params?.exceptionDetails;
+        this.pageErrors.push(details?.exception?.description || details?.text || 'Runtime exception');
+      } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') {
+        const text = (msg.params.args || []).map((a) => a.value || a.description || '').join(' ');
+        this.consoleErrors.push(text || 'Console error');
       }
     });
   }
@@ -185,15 +193,38 @@ async function main() {
     await cdp.waitFor(`document.querySelector('.login-card') !== null`);
   };
 
-  // 1. 登录页
+  // 1. 登录页（含 1366x768 桌面 & 390x844 手机溢出核验）
   await cdp.send('Page.navigate', { url: baseUrl });
   await cdp.waitFor(`document.querySelector('.login-card') !== null`);
   results.push(await cdp.capturePng('01-login.png'));
+
+  const mobileChecks = [];
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 2, mobile: true
+  });
+  await sleep(150);
+  const loginMobW = await cdp.evalJs('document.documentElement.scrollWidth');
+  mobileChecks.push({ page: '01-login', scrollWidth: loginMobW, innerWidth: 390, noHorizontalOverflow: loginMobW <= 390 });
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1366, height: 768, deviceScaleFactor: 2, mobile: false
+  });
+  await sleep(150);
 
   // 2. student1 登录 -> L1 首页场地专题广场
   await loginWith('student1');
   await cdp.waitFor(`document.querySelectorAll('.venue-card').length >= 4`);
   results.push(await cdp.capturePng('02-venues-schedule.png'));
+
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 2, mobile: true
+  });
+  await sleep(150);
+  const venuesMobW = await cdp.evalJs('document.documentElement.scrollWidth');
+  mobileChecks.push({ page: '02-venues', scrollWidth: venuesMobW, innerWidth: 390, noHorizontalOverflow: venuesMobW <= 390 });
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1366, height: 768, deviceScaleFactor: 2, mobile: false
+  });
+  await sleep(150);
 
   // 2B. 点击进入第一个场地 L2 详情子页面，检查 390x844 手机端自适应时段网格并截手机端核验图
   await cdp.evalJs(`document.querySelector('.venue-card').click()`);
@@ -295,13 +326,17 @@ async function main() {
   await cdp.waitFor(`document.body.innerText.includes('SYSTEM_SEED') || document.body.innerText.includes('AUTH_LOGIN')`);
   results.push(await cdp.capturePng('08-admin-audit.png'));
 
+  const allNoOverflow = results.every((r) => r.noHorizontalOverflow) && mobileChecks.every((m) => m.noHorizontalOverflow);
   const summary = {
     capturedAt: new Date().toISOString(),
     chromeProduct: versionInfo.Product,
     userAgent: versionInfo['User-Agent'],
     viewport: '1366x768',
     pages: results,
-    allNoHorizontalOverflow: results.every((r) => r.noHorizontalOverflow)
+    mobileChecks,
+    consoleErrors: cdp.consoleErrors,
+    pageErrors: cdp.pageErrors,
+    allNoHorizontalOverflow: allNoOverflow
   };
   fs.writeFileSync(path.join(OUT_DIR, 'browser-check.json'), JSON.stringify(summary, null, 2), 'utf8');
   console.log('Browser screenshots summary:', JSON.stringify(summary, null, 2));
@@ -319,6 +354,9 @@ async function main() {
   }
   for (const s of ['', '-wal', '-shm']) {
     if (fs.existsSync(tempDbPath + s)) fs.unlinkSync(tempDbPath + s);
+  }
+  if (!allNoOverflow || cdp.consoleErrors.length > 0 || cdp.pageErrors.length > 0) {
+    throw new Error('Browser check failed: overflow or runtime errors detected');
   }
 }
 

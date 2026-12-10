@@ -404,6 +404,30 @@ function validateAndNormalizeRules(rules) {
     }
     normalized.push({ ruleType, dayOfWeek, specificDate, startMinute, endMinute, isClosed });
   }
+
+  const grouped = new Map();
+  for (const item of normalized) {
+    const key = item.ruleType === 'DATE' ? `DATE:${item.specificDate}` : `WEEKLY:${item.dayOfWeek}`;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(item);
+  }
+  for (const list of grouped.values()) {
+    const hasClosed = list.some((r) => r.isClosed);
+    const hasOpen = list.some((r) => !r.isClosed);
+    if (hasClosed && hasOpen) {
+      throw validationError('同一日期或星期下不能同时设置全天关闭与开放时段', 'rules');
+    }
+    if (hasClosed && list.length > 1) {
+      throw validationError('同一日期或星期下不能重复设置全天关闭规则', 'rules');
+    }
+    const openOnly = list.filter((r) => !r.isClosed).sort((a, b) => a.startMinute - b.startMinute);
+    for (let i = 1; i < openOnly.length; i++) {
+      if (openOnly[i - 1].endMinute > openOnly[i].startMinute) {
+        throw validationError('同一日期或星期下的开放时段规则不能重叠', 'rules');
+      }
+    }
+  }
+
   return normalized;
 }
 

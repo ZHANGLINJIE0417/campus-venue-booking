@@ -4,13 +4,8 @@
  * 【负责成员】赖志鹏
  */
 import React, { useEffect, useState } from 'react';
-import { addDaysDateStr, apiRequest, todayBeijingDate } from '../api.js';
+import { addDaysDateStr, apiRequest, formatEndHm, todayBeijingDate } from '../api.js';
 import { getVenueBuilding, getVenueCategoryTag, getVenueCover, getVenueServiceAudience } from '../venueMeta.js';
-
-const HOURS_SLOTS = [];
-for (let m = 480; m < 1320; m += 60) {
-  HOURS_SLOTS.push(m);
-}
 
 function minuteLabel(m) {
   const h = String(Math.floor(m / 60)).padStart(2, '0');
@@ -64,6 +59,40 @@ export default function VenueDetailPage({ venueId, initialDate, onBack, onSelect
   };
 
   const v = schedule?.venue;
+
+  const minSegHour = schedule?.openSegments?.length
+    ? Math.min(...schedule.openSegments.map((s) => Math.floor(s.startMinute / 60) * 60))
+    : 480;
+  const maxSegHour = schedule?.openSegments?.length
+    ? Math.max(...schedule.openSegments.map((s) => Math.ceil(s.endMinute / 60) * 60))
+    : 1320;
+  const rangeStart = Math.min(480, minSegHour);
+  const rangeEnd = Math.max(1320, maxSegHour);
+  const hourSlots = [];
+  for (let m = rangeStart; m < rangeEnd; m += 60) {
+    hourSlots.push(m);
+  }
+
+  const canUseRange = (sMin, eMin) => {
+    if (!schedule) return false;
+    const inOpen = schedule.openSegments.some((s) => s.startMinute <= sMin && s.endMinute >= eMin);
+    if (!inOpen) return false;
+    return !schedule.occupancies.some((o) => o.startMinute < eMin && sMin < o.endMinute);
+  };
+
+  const pickEndMinute = (startMin) => (
+    canUseRange(startMin, startMin + 120) ? startMin + 120 : startMin + 60
+  );
+
+  const firstOpenSlot = v ? hourSlots.find((m) => getSlotStatus(m).kind === 'open') : undefined;
+  const defaultDraft = v && firstOpenSlot !== undefined
+    ? {
+        venueId: v.id,
+        date,
+        startHm: minuteLabel(firstOpenSlot),
+        endHm: minuteLabel(pickEndMinute(firstOpenSlot))
+      }
+    : { venueId: v?.id, date, startHm: '10:00', endHm: '12:00' };
 
   return (
     <div>
@@ -138,7 +167,7 @@ export default function VenueDetailPage({ venueId, initialDate, onBack, onSelect
                 type="button"
                 className="btn btn-primary"
                 style={{ width: '100%', padding: '9px 16px' }}
-                onClick={() => onSelectSlot({ venueId: v.id, date, startHm: '10:00', endHm: '12:00' })}
+                onClick={() => onSelectSlot(defaultDraft)}
               >
                 进入填写预约申请
               </button>
@@ -180,7 +209,7 @@ export default function VenueDetailPage({ venueId, initialDate, onBack, onSelect
               <div style={{ padding: '16px 0', color: '#64748b' }}>正在刷新当日时段状态...</div>
             ) : (
               <div className="slot-grid">
-                {HOURS_SLOTS.map((m) => {
+                {hourSlots.map((m) => {
                   const st = getSlotStatus(m);
                   const cls = st.kind === 'open'
                     ? 'slot-open'
@@ -202,7 +231,7 @@ export default function VenueDetailPage({ venueId, initialDate, onBack, onSelect
                             venueId: v.id,
                             date,
                             startHm: minuteLabel(m),
-                            endHm: minuteLabel(Math.min(m + 120, 1320))
+                            endHm: minuteLabel(pickEndMinute(m))
                           });
                         }
                       }}
@@ -234,7 +263,7 @@ export default function VenueDetailPage({ venueId, initialDate, onBack, onSelect
                     <tbody>
                       {schedule.occupancies.map((o, idx) => (
                         <tr key={idx}>
-                          <td>{o.startTime.slice(11, 16)} ~ {o.endTime.slice(11, 16)}</td>
+                          <td>{o.startTime.slice(11, 16)} ~ {formatEndHm(o.startTime, o.endTime)}</td>
                           <td>
                             {o.occupancyType === 'CLOSURE'
                               ? <span className="badge badge-red">停用维护{o.reason ? `：${o.reason}` : ''}</span>

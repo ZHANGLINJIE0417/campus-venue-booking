@@ -3,7 +3,7 @@
  * 【对应需求编号】NFR06
  * 【负责成员】赖志鹏
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { STATUS_META } from '../api.js';
 
 export function StatusBadge({ status }) {
@@ -21,12 +21,18 @@ export function ConfirmModal({
   reasonLabel = '操作原因（1–200字）',
   reasonPlaceholder = '请输入原因...',
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children
 }) {
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    setReason('');
+    setErr('');
+  }, [open]);
 
   if (!open) return null;
 
@@ -71,7 +77,7 @@ export function ConfirmModal({
           <button
             type="button"
             className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             onClick={handleConfirm}
           >
             {busy ? '处理中...' : confirmText}

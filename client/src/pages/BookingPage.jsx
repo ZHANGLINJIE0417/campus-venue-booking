@@ -4,8 +4,10 @@
  * 【负责成员】赖志鹏
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { addDaysDateStr, apiRequest, formatIsoLocal, todayBeijingDate } from '../api.js';
+import { addDaysDateStr, apiRequest, formatEndHm, formatIsoLocal, todayBeijingDate } from '../api.js';
 import { getVenueCover } from '../venueMeta.js';
+
+const STANDARD_EQUIPS = ['投影仪', '音响', '话筒', '白板', 'LED屏', '录播', '视频会议', '镜墙', '计时器'];
 
 function buildHalfHourOptions() {
   const opts = [];
@@ -25,7 +27,7 @@ function makeIdempotencyKey() {
   return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
+export default function BookingPage({ draft, onBackToDetail, onSubmitted, onDataChanged }) {
   const [venues, setVenues] = useState([]);
   const [venueId, setVenueId] = useState(draft?.venueId ? String(draft.venueId) : '');
   const [date, setDate] = useState(draft?.date || addDaysDateStr(todayBeijingDate(), 2));
@@ -121,6 +123,7 @@ export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
       });
       setSuccessRes(res.reservation);
       setIdempotencyKey(makeIdempotencyKey());
+      onDataChanged?.();
     } catch (err) {
       setErrorMsg(err.message || '提交失败');
       if (err.details?.field) {
@@ -271,7 +274,7 @@ export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
               <div className={`field ${fieldError === 'requiredEquipment' ? 'has-error' : ''}`}>
                 <label>设备需求（该场地配备：{selectedVenue.equipment.join('、') || '无'}）</label>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 4 }}>
-                  {['投影仪', '音响', '话筒', '白板', 'LED屏', '录播', '视频会议', '镜墙', '计时器'].map((eq) => (
+                  {[...new Set([...STANDARD_EQUIPS, ...(selectedVenue.equipment || [])])].map((eq) => (
                     <label key={eq} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 400, cursor: 'pointer' }}>
                       <input
                         type="checkbox"
@@ -296,7 +299,7 @@ export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, color: '#64748b' }}>幂等标识：<code>{idempotencyKey.slice(0, 12)}...</code></span>
+              <span style={{ fontSize: 12, color: '#64748b' }}>提交后将进入场地管理员审批队列</span>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
                 {submitting ? '正在校验并提交...' : '提交预约申请'}
               </button>
@@ -306,7 +309,7 @@ export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
 
         <div>
           <div className="card">
-            <h3 className="card-title">预约规则提示（BR01–BR06）</h3>
+            <h3 className="card-title">预约规则须知</h3>
             <ul style={{ margin: 0, paddingLeft: 18, color: '#334155', fontSize: 13, lineHeight: 1.7 }}>
               <li>时间对齐：起止时间须按 30 分钟对齐，允许首尾相接（如 10:00–12:00 与 12:00–13:00）。</li>
               <li>预约窗口：距当前至少提前 24 小时、最多 14 天；单次 1 至 4 小时且不跨日。</li>
@@ -326,7 +329,7 @@ export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
                       {rec.sameVenue && <span className="badge badge-blue">同场地优先</span>}
                     </div>
                     <div style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>
-                      建议时段：{rec.startTime.slice(0, 16).replace('T', ' ')} ~ {rec.endTime.slice(11, 16)}（偏差 {rec.timeOffsetMinutes} 分钟）
+                      建议时段：{rec.startTime.slice(0, 16).replace('T', ' ')} ~ {formatEndHm(rec.startTime, rec.endTime)}（偏差 {rec.timeOffsetMinutes} 分钟）
                     </div>
                     <div style={{ marginTop: 8 }}>
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => applyRecommendation(rec)}>

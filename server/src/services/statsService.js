@@ -38,6 +38,19 @@ function sumIntervalMinutes(intervals) {
   return Math.round(ms / 60000);
 }
 
+function emptyStatusCounts() {
+  return {
+    PENDING: 0,
+    APPROVED: 0,
+    CHECKED_IN: 0,
+    COMPLETED: 0,
+    NO_SHOW: 0,
+    REJECTED: 0,
+    CANCELLED: 0,
+    EXPIRED: 0
+  };
+}
+
 export function getStats(db, filters = {}, user, nowMs = Date.now()) {
   if (!hasRole(user, 'VENUE_ADMIN')) {
     throw forbiddenError('仅场地管理员可查看统计报表');
@@ -68,7 +81,9 @@ export function getStats(db, filters = {}, user, nowMs = Date.now()) {
       venues: [],
       summary: {
         totalCount: 0,
-        statusCounts: {},
+        completedCount: 0,
+        noShowCount: 0,
+        statusCounts: emptyStatusCounts(),
         occupiedMinutes: 0,
         openEffectiveMinutes: 0,
         occupancyRate: null,
@@ -115,21 +130,12 @@ export function getStats(db, filters = {}, user, nowMs = Date.now()) {
       AND start_ts < ? AND end_ts > ?
   `).all(...targetVenueIds, rangeEndMs, rangeStartMs);
 
-  const summaryCounts = {
-    PENDING: 0,
-    APPROVED: 0,
-    CHECKED_IN: 0,
-    COMPLETED: 0,
-    NO_SHOW: 0,
-    REJECTED: 0,
-    CANCELLED: 0,
-    EXPIRED: 0
-  };
+  const summaryCounts = emptyStatusCounts();
   let summaryOccupiedMin = 0;
   let summaryOpenEffMin = 0;
 
   const venueResults = venueRows.map((v) => {
-    const statusCounts = { ...summaryCounts };
+    const statusCounts = emptyStatusCounts();
     let totalCount = 0;
     for (const cr of countRows) {
       if (cr.venue_id === v.id) {

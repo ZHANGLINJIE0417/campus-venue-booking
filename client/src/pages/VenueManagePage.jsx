@@ -4,12 +4,22 @@
  * 【负责成员】江南
  */
 import React, { useEffect, useState } from 'react';
-import { addDaysDateStr, apiRequest, formatIsoLocal, todayBeijingDate } from '../api.js';
+import { addDaysDateStr, apiRequest, formatEndHm, formatIsoLocal, todayBeijingDate } from '../api.js';
 import { ConfirmModal } from '../components/ConfirmModal.jsx';
 
 const WEEK_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+const HALF_HOUR_OPTS = Array.from({ length: 49 }, (_, i) => {
+  const m = i * 30;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+});
 
-export default function VenueManagePage({ user }) {
+function formatMinuteHint(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return '--:--';
+  return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+}
+
+export default function VenueManagePage({ user, onRefreshUser }) {
   const [venues, setVenues] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -32,12 +42,12 @@ export default function VenueManagePage({ user }) {
   // 开放规则编辑（快捷调整每日默认段或增删周规则）
   const [ruleRows, setRuleRows] = useState([]);
 
-  const loadVenues = async () => {
+  const loadVenues = async (activeUser = user) => {
     try {
       const data = await apiRequest('/api/venues?includeDisabled=1&pageSize=100');
       const all = data.items || [];
-      const isSys = user.roles.includes('SYS_ADMIN');
-      const visible = isSys ? all : all.filter((v) => user.managedVenueIds.includes(v.id));
+      const isSys = activeUser.roles.includes('SYS_ADMIN');
+      const visible = isSys ? all : all.filter((v) => activeUser.managedVenueIds.includes(v.id));
       setVenues(visible);
       if (visible.length > 0 && !selectedId) {
         setSelectedId(visible[0].id);
@@ -93,7 +103,8 @@ export default function VenueManagePage({ user }) {
       setMsg(`场地 ${res.venue.name} 已创建`);
       setShowCreate(false);
       setNewVenue({ code: '', name: '', location: '', capacity: '50', equipment: '投影仪,白板', description: '' });
-      await loadVenues();
+      const freshUser = onRefreshUser ? await onRefreshUser() : user;
+      await loadVenues(freshUser || user);
       setSelectedId(res.venue.id);
     } catch (err) {
       setError(err.message);
@@ -164,11 +175,14 @@ export default function VenueManagePage({ user }) {
       return;
     }
     try {
+      const endIso = clsEnd === '24:00'
+        ? `${addDaysDateStr(clsDate, 1)}T00:00:00+08:00`
+        : `${clsDate}T${clsEnd}:00+08:00`;
       const data = await apiRequest(`/api/venues/${detail.id}/closures/preview`, {
         method: 'POST',
         body: {
           startTime: `${clsDate}T${clsStart}:00+08:00`,
-          endTime: `${clsDate}T${clsEnd}:00+08:00`
+          endTime: endIso
         }
       });
       setPreviewData(data);
@@ -208,7 +222,7 @@ export default function VenueManagePage({ user }) {
     setMsg('');
     try {
       await apiRequest(`/api/closures/${closureId}/release`, { method: 'POST', body: {} });
-      setMsg('停用区间已恢复（依据 BR10，此前已取消的原预约不会自动恢复）');
+      setMsg('停用区间已恢复（此前已取消的原预约不会自动恢复）');
       loadDetail(detail.id);
     } catch (err) {
       setError(err.message);
@@ -287,8 +301,18 @@ export default function VenueManagePage({ user }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div className="grid-3">
                     <div className="field"><label>停用日期</label><input type="date" value={clsDate} onChange={(e) => setClsDate(e.target.value)} /></div>
-                    <div className="field"><label>开始 (30分对齐)</label><input type="text" value={clsStart} onChange={(e) => setClsStart(e.target.value)} placeholder="10:00" /></div>
-                    <div className="field"><label>结束 (30分对齐)</label><input type="text" value={clsEnd} onChange={(e) => setClsEnd(e.target.value)} placeholder="12:00" /></div>
+                    <div className="field">
+                      <label>开始时间</label>
+                      <select value={clsStart} onChange={(e) => setClsStart(e.target.value)}>
+                        {HALF_HOUR_OPTS.slice(0, -1).map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>结束时间</label>
+                      <select value={clsEnd} onChange={(e) => setClsEnd(e.target.value)}>
+                        {HALF_HOUR_OPTS.slice(1).map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </div>
                   </div>
                   <div className="field">
                     <label>停用原因 *</label>
@@ -313,7 +337,7 @@ export default function VenueManagePage({ user }) {
                       <tbody>
                         {detail.activeClosures.map((c) => (
                           <tr key={c.id}>
-                            <td>{formatIsoLocal(c.startTime)} ~ {c.endTime.slice(11, 16)}</td>
+                            <td>{formatIsoLocal(c.startTime)} ~ {formatEndHm(c.startTime, c.endTime)}</td>
                             <td>{c.reason}</td>
                             <td>
                               {detail.canManage && (
@@ -363,7 +387,7 @@ export default function VenueManagePage({ user }) {
                             next[idx] = { ...r, startMinute: Number(e.target.value) };
                             setRuleRows(next);
                           }}
-                        /> ({Math.floor(r.startMinute / 60)}:{String(r.startMinute % 60).padStart(2, '0')})
+                        /> ({formatMinuteHint(r.startMinute)})
                       </td>
                       <td>
                         <input
@@ -379,7 +403,7 @@ export default function VenueManagePage({ user }) {
                             next[idx] = { ...r, endMinute: Number(e.target.value) };
                             setRuleRows(next);
                           }}
-                        /> ({Math.floor(r.endMinute / 60)}:{String(r.endMinute % 60).padStart(2, '0')})
+                        /> ({formatMinuteHint(r.endMinute)})
                       </td>
                       <td>
                         <input
@@ -407,13 +431,14 @@ export default function VenueManagePage({ user }) {
         confirmText="确认停用并取消受影响预约"
         danger
         busy={busy}
+        confirmDisabled={!previewData?.canProceed}
         onConfirm={handleConfirmClosure}
         onCancel={() => setPreviewData(null)}
       >
         {previewData && (
           <div>
             <p style={{ marginTop: 0 }}>
-              停用时段：<strong>{formatIsoLocal(previewData.startTime)} ~ {previewData.endTime.slice(11, 16)}</strong>
+              停用时段：<strong>{formatIsoLocal(previewData.startTime)} ~ {formatEndHm(previewData.startTime, previewData.endTime)}</strong>
             </p>
             {!previewData.canProceed && (
               <div className="alert alert-error">

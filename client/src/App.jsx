@@ -59,14 +59,24 @@ export default function App() {
   const [bookingDraft, setBookingDraft] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const refreshUnread = async () => {
+    try {
+      const nData = await apiRequest('/api/notifications?unreadOnly=1&pageSize=1', { skipAuthRedirect: true });
+      setUnreadCount(nData.unreadCount || 0);
+    } catch {
+      // ignore
+    }
+  };
+
   const refreshMe = async () => {
     try {
       const data = await apiRequest('/api/auth/me', { skipAuthRedirect: true });
       setUser(data.user);
-      const nData = await apiRequest('/api/notifications?unreadOnly=1&pageSize=1', { skipAuthRedirect: true });
-      setUnreadCount(nData.unreadCount || 0);
+      await refreshUnread();
+      return data.user;
     } catch {
       setUser(null);
+      return null;
     } finally {
       setCheckingAuth(false);
     }
@@ -132,14 +142,19 @@ export default function App() {
     ? { id: 'approvals', label: '审批' }
     : isSysAdmin
       ? { id: 'admin', label: '管理' }
-      : { id: 'venues-guide', label: '场地' };
+      : { id: 'guide', label: '须知' };
 
   const switchTopTab = (tabId) => {
     setActiveTab(tabId);
     if (tabId === 'venues') {
       setHomeSubView('list');
     }
+    refreshUnread();
   };
+
+  const adminMobileTabs = navItems.filter((item) =>
+    ['approvals', 'venue-manage', 'checkin-stats', 'admin'].includes(item.id)
+  );
 
   return (
     <div className="app-shell">
@@ -148,7 +163,7 @@ export default function App() {
           <span className="brand-crest-wrap">
             <img src="/assets/scnu-crest.png" alt="SCNU" className="brand-crest" />
           </span>
-          <span>校园社团场地预约系统</span>
+          <span>华南师范大学场地预约平台</span>
         </div>
 
         <nav className="nav-links" aria-label="主导航">
@@ -176,6 +191,21 @@ export default function App() {
       </header>
 
       <main className="main-container">
+        {adminMobileTabs.length > 0 && (
+          <div className="mobile-admin-bar" aria-label="管理快捷栏">
+            {adminMobileTabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`date-pill ${activeTab === item.id ? 'active' : ''}`}
+                onClick={() => switchTopTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {activeTab === 'venues' && homeSubView === 'list' && (
           <VenuesPage
             user={user}
@@ -211,18 +241,20 @@ export default function App() {
               window.scrollTo?.({ top: 0, behavior: 'smooth' });
             }}
             onSubmitted={() => {
+              refreshUnread();
               setHomeSubView('list');
               setActiveTab('my');
             }}
+            onDataChanged={refreshUnread}
           />
         )}
 
-        {activeTab === 'my' && <MyReservationsPage />}
-        {activeTab === 'approvals' && isVenueAdmin && <ApprovalsPage user={user} />}
-        {activeTab === 'venue-manage' && (isVenueAdmin || isSysAdmin) && <VenueManagePage user={user} />}
+        {activeTab === 'my' && <MyReservationsPage onDataChanged={refreshUnread} />}
+        {activeTab === 'approvals' && isVenueAdmin && <ApprovalsPage user={user} onDataChanged={refreshUnread} />}
+        {activeTab === 'venue-manage' && (isVenueAdmin || isSysAdmin) && <VenueManagePage user={user} onRefreshUser={refreshMe} />}
         {activeTab === 'checkin-stats' && isVenueAdmin && <CheckinStatsPage />}
         {activeTab === 'notifications' && <NotificationsPage onUnreadChange={setUnreadCount} />}
-        {activeTab === 'admin' && isSysAdmin && <AdminPage />}
+        {activeTab === 'admin' && isSysAdmin && <AdminPage onRefreshUser={refreshMe} />}
       </main>
 
       {/* 手机端底部固定导航栏 */}
@@ -256,8 +288,11 @@ export default function App() {
           type="button"
           className={`mobile-tab-btn ${activeTab === mobileTabFour.id ? 'active' : ''}`}
           onClick={() => {
-            if (mobileTabFour.id === 'venues-guide') {
+            if (mobileTabFour.id === 'guide') {
               switchTopTab('venues');
+              setTimeout(() => {
+                document.getElementById('booking-guide-section')?.scrollIntoView({ behavior: 'smooth' });
+              }, 80);
             } else {
               switchTopTab(mobileTabFour.id);
             }
