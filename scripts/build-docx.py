@@ -292,6 +292,7 @@ def main():
         ("学  院", cfg["college"]),
         ("班  级", f"{cfg['className']}（{cfg['groupName']}小组）"),
         ("时  间", cfg["date"]),
+        ("在线演示", cfg.get("liveUrl", "")),
     ]
     for label, val in cover_fields:
         pf_line = doc.add_paragraph()
@@ -550,7 +551,9 @@ def main():
     # 附录（附图）
     # =========================================================
     add_center_title(doc, "附录（附图）", page_break=True)
-    add_h2(doc, "附录 1 场地维护与系统管理运行截图")
+    add_h2(doc, "附录 1 在线演示与源码仓库信息")
+    add_body_p(doc, f"公网在线访问地址：{cfg.get('liveUrl', '')}（默认演示账号密码均为 Demo@123456）；GitHub 开源仓库：{cfg.get('repoUrl', '')}。", indent=False)
+    add_h2(doc, "附录 2 场地维护与系统管理运行截图")
     add_figure(doc, SCREEN_DIR / "06-venue-manage.png", "附图 1 场地基本信息、多段开放规则配置与停用影响管理界面")
     add_figure(doc, SCREEN_DIR / "08-admin-audit.png", "附图 2 系统管理员后台与不可篡改审计日志检索界面")
 

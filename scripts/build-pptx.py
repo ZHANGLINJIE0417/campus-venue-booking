@@ -373,15 +373,15 @@ def main():
         add_text_box(s8, 2.05, y + 0.5, 5.9, 0.65, desc_s, font_size=12, color=MUTED)
         y += 1.42
 
-    add_rect(s8, 8.45, 1.3, 4.33, 5.5, WHITE, border_color=BORDER)
+    add_rect(s8, 8.45, 1.3, 4.33, 4.3, WHITE, border_color=BORDER)
     add_rect(s8, 8.45, 1.3, 4.33, 0.52, NAVY, rounded=False)
     add_text_box(s8, 8.65, 1.38, 3.9, 0.36, "演示账号速查（密码 Demo@123456）", font_size=14, bold=True, color=WHITE)
     add_table_styled(
         s8,
         8.6,
-        1.98,
+        1.95,
         4.03,
-        4.55,
+        3.5,
         ["账号", "角色 / 权限范围"],
         [
             ["student1", "申请人（赖同学）"],
@@ -392,8 +392,11 @@ def main():
             ["sysadmin", "系统管理员（无审批权）"]
         ],
         col_widths=[1.35, 2.68],
-        font_size=11.5
+        font_size=11
     )
+    add_rect(s8, 8.45, 5.75, 4.33, 1.15, BLUE_LIGHT, border_color=BLUE)
+    add_text_box(s8, 8.62, 5.84, 4.0, 0.3, "公网在线访问链接（所有人可打开）", font_size=12, bold=True, color=BLUE)
+    add_text_box(s8, 8.62, 6.16, 4.0, 0.65, f"{cfg.get('liveUrl', '')}\n仓库：{cfg.get('repoUrl', '')}", font_size=10.5, color=TEXT)
     add_notes(s8, "【P8 演示动线】接下来进入现场系统演示环节，我们将按右表演示账号依次展示：冲突与推荐重选、禁止自批与审批、停用预览与统计导出，以及现场命令行跑通全部 13 项自动化验收测试。")
 
     # =====================================================
@@ -481,25 +484,25 @@ def main():
         ["成员（角色）", "负责核心模块与功能范围", "主要交付源码 / 脚本 / 文档文件", "交叉复核责任"],
         [
             [
-                f"{cfg['members'][0]['name']}（组长）",
+                f"{cfg['members'][0]['name']}\n({cfg['members'][0]['studentId']})",
                 cfg["members"][0]["modules"],
                 cfg["members"][0]["files"],
                 "复核前端页面操作流程"
             ],
             [
-                f"{cfg['members'][1]['name']}（组员）",
+                f"{cfg['members'][1]['name']}\n({cfg['members'][1]['studentId']})",
                 cfg["members"][1]["modules"],
                 cfg["members"][1]["files"],
                 "复核前后端接口与报错约定"
             ],
             [
-                f"{cfg['members'][2]['name']}（组员）",
+                f"{cfg['members'][2]['name']}\n({cfg['members'][2]['studentId']})",
                 cfg["members"][2]["modules"],
                 cfg["members"][2]["files"],
                 "复核统计口径与权限隔离"
             ],
             [
-                f"{cfg['members'][3]['name']}（组员）",
+                f"{cfg['members'][3]['name']}\n({cfg['members'][3]['studentId']})",
                 cfg["members"][3]["modules"],
                 cfg["members"][3]["files"],
                 "复核并发与冲突规则边界"
@@ -519,14 +522,14 @@ def main():
     add_text_box(s12, 1.0, 2.1, 11.3, 1.1, "感谢聆听 · 请各位老师与评委同学批评指正", font_size=34, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
     add_text_box(s12, 1.0, 3.35, 11.3, 0.6, "Q & A  答辩提问与技术交流", font_size=22, bold=True, color=RGBColor(147, 197, 253), align=PP_ALIGN.CENTER)
 
-    add_rect(s12, 2.2, 4.45, 8.9, 1.55, RGBColor(30, 41, 59), border_color=RGBColor(51, 65, 85), rounded=True)
+    add_rect(s12, 1.6, 4.35, 10.1, 1.85, RGBColor(30, 41, 59), border_color=RGBColor(51, 65, 85), rounded=True)
     add_text_box(
         s12,
-        2.5,
-        4.68,
-        8.3,
-        1.1,
-        f"{cfg['school']} · {cfg['college']} · {cfg['className']}「{cfg['groupName']}」小组\n成员：{'、'.join(m['name'] for m in cfg['members'])}     指导教师：{cfg['teacher']}",
+        1.8,
+        4.55,
+        9.7,
+        1.45,
+        f"{cfg['school']} · {cfg['college']} · {cfg['className']}「{cfg['groupName']}」小组\n成员：{'、'.join(m['name'] for m in cfg['members'])}     指导教师：{cfg['teacher']}\n公网体验：{cfg.get('liveUrl', '')}",
         font_size=15,
         color=RGBColor(226, 232, 240),
         align=PP_ALIGN.CENTER,

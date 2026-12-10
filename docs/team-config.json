@@ -7,31 +7,33 @@
   "teacher": "陈纪龙",
   "title": "面向校园社团的活动场地预约与冲突管理系统",
   "date": "2026 年 12 月 10 日",
+  "liveUrl": "https://campus-venue-booking.onrender.com",
+  "repoUrl": "https://github.com/ZHANGLINJIE0417/campus-venue-booking",
   "members": [
     {
       "name": "樊军政",
-      "studentId": "待填写学号",
+      "studentId": "202481313733",
       "role": "组长",
       "modules": "需求统筹、预约引擎与冲突控制、可用时段推荐、API路由与并发测试",
       "files": "reservationService.js, recommendationService.js, app.js, index.js, acceptance.test.js, load-test.mjs"
     },
     {
       "name": "赖志鹏",
-      "studentId": "待填写学号",
+      "studentId": "202481313734",
       "role": "组员",
       "modules": "前端单页架构、场地查询与时间表、预约表单与推荐重选、我的预约与交互测试",
       "files": "App.jsx, api.js, styles.css, ConfirmModal.jsx, LoginPage.jsx, VenuesPage.jsx, BookingPage.jsx, MyReservationsPage.jsx"
     },
     {
       "name": "江南",
-      "studentId": "待填写学号",
+      "studentId": "202481313609",
       "role": "组员",
       "modules": "认证限流与RBAC实时鉴权、场地维护与多段开放规则、停用预览取消、审批与系统管理",
       "files": "authService.js, venueService.js, adminService.js, ApprovalsPage.jsx, VenueManagePage.jsx, AdminPage.jsx"
     },
     {
       "name": "张林杰",
-      "studentId": "待填写学号",
+      "studentId": "202481313641",
       "role": "组员",
       "modules": "数据库表与硬约束触发器、核验签到、自动结算、站内通知、使用率统计与CSV导出、备恢与全部文档",
       "files": "db.js, checkinService.js, reconcileService.js, notificationService.js, statsService.js, scheduler.js, seed.js, CheckinStatsPage.jsx, NotificationsPage.jsx, backup/restore/drill/docs"
