@@ -23,7 +23,7 @@
     "drill": "node scripts/drill-backup-restore.mjs",
     "load-test": "node scripts/load-test.mjs --duration=30",
     "load-test:full": "node scripts/load-test.mjs --duration=600",
-    "docs:build": ".venv/bin/python scripts/build-docx.py && .venv/bin/python scripts/build-pptx.py",
+    "docs:build": ".venv/bin/python scripts/build-docx.py && .venv/bin/python scripts/build-pptx.py && .venv/bin/python scripts/build-speech.py",
     "pack": "bash scripts/pack-submission.sh"
   }
 }
