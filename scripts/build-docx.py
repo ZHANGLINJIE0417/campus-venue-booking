@@ -15,9 +15,12 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT / "docs"
+ASSETS_DIR = DOCS_DIR / "assets"
 SCREEN_DIR = DOCS_DIR / "screenshots"
 CFG_PATH = DOCS_DIR / "team-config.json"
 OUT_DOCX = DOCS_DIR / "面向校园社团的活动场地预约与冲突管理系统-大作业说明书.docx"
+BANNER_IMG = ASSETS_DIR / "scnu-banner.png"
+CREST_IMG = ASSETS_DIR / "scnu-crest.png"
 
 FONT_SONG = "宋体"
 FONT_HEI = "黑体"
@@ -93,10 +96,42 @@ def set_section_page_style(section, title_text, num_fmt="decimal", restart=None,
     fp.text = ""
 
     if show_hf:
-        hp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        hr = hp.add_run(title_text)
-        set_run_font(hr, cn_font=FONT_SONG, en_font=FONT_EN, size_pt=10.5)
-        add_bottom_border(hp)
+        if CREST_IMG.exists():
+            # 按学校模板样式：无边框三列表格，中间五号宋体大作业题目居中，右侧放盾形校徽，底边单实线
+            hp._element.getparent().remove(hp._element)
+            htbl = header.add_table(rows=1, cols=3, width=Cm(16.5))
+            htbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            htbl.autofit = False
+            tblPr = htbl._tbl.tblPr
+            borders = parse_xml(
+                f'<w:tblBorders {nsdecls("w")}>'
+                '<w:top w:val="none"/><w:left w:val="none"/><w:right w:val="none"/><w:insideV w:val="none"/><w:insideH w:val="none"/>'
+                '<w:bottom w:val="single" w:sz="6" w:space="4" w:color="333333"/>'
+                '</w:tblBorders>'
+            )
+            tblPr.append(borders)
+            widths = [Cm(2.0), Cm(12.5), Cm(2.0)]
+            for idx, w in enumerate(widths):
+                htbl.rows[0].cells[idx].width = w
+                htbl.rows[0].cells[idx].vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+
+            p_mid = htbl.rows[0].cells[1].paragraphs[0]
+            p_mid.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_mid.paragraph_format.space_before = Pt(0)
+            p_mid.paragraph_format.space_after = Pt(2)
+            hr = p_mid.add_run(title_text)
+            set_run_font(hr, cn_font=FONT_SONG, en_font=FONT_EN, size_pt=10.5)
+
+            p_right = htbl.rows[0].cells[2].paragraphs[0]
+            p_right.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            p_right.paragraph_format.space_before = Pt(0)
+            p_right.paragraph_format.space_after = Pt(2)
+            p_right.add_run().add_picture(str(CREST_IMG), height=Cm(0.85))
+        else:
+            hp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            hr = hp.add_run(title_text)
+            set_run_font(hr, cn_font=FONT_SONG, en_font=FONT_EN, size_pt=10.5)
+            add_bottom_border(hp)
 
         fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_page_number_field(fp, fmt=num_fmt)
@@ -258,28 +293,35 @@ def main():
     sec_cover = doc.sections[0]
     set_section_page_style(sec_cover, cfg["title"], show_hf=False)
 
-    p_uni = doc.add_paragraph()
-    p_uni.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_uni.paragraph_format.space_before = Pt(30)
-    p_uni.paragraph_format.space_after = Pt(4)
-    r = p_uni.add_run(cfg["school"])
-    set_run_font(r, cn_font=FONT_HEI, en_font=FONT_EN, size_pt=26, bold=True, color=RGBColor(15, 23, 42))
+    if BANNER_IMG.exists():
+        p_banner = doc.add_paragraph()
+        p_banner.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_banner.paragraph_format.space_before = Pt(10)
+        p_banner.paragraph_format.space_after = Pt(28)
+        p_banner.add_run().add_picture(str(BANNER_IMG), width=Cm(13.2))
+    else:
+        p_uni = doc.add_paragraph()
+        p_uni.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_uni.paragraph_format.space_before = Pt(24)
+        p_uni.paragraph_format.space_after = Pt(4)
+        r = p_uni.add_run(cfg["school"])
+        set_run_font(r, cn_font=FONT_HEI, en_font=FONT_EN, size_pt=26, bold=True, color=RGBColor(15, 23, 42))
 
-    p_en = doc.add_paragraph()
-    p_en.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_en.paragraph_format.space_after = Pt(28)
-    r = p_en.add_run(cfg["schoolEn"])
-    set_run_font(r, cn_font=FONT_EN, en_font=FONT_EN, size_pt=12, bold=True, color=RGBColor(71, 85, 105))
+        p_en = doc.add_paragraph()
+        p_en.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_en.paragraph_format.space_after = Pt(22)
+        r = p_en.add_run(cfg["schoolEn"])
+        set_run_font(r, cn_font=FONT_EN, en_font=FONT_EN, size_pt=12, bold=True, color=RGBColor(71, 85, 105))
 
     p_course = doc.add_paragraph()
     p_course.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_course.paragraph_format.space_after = Pt(24)
+    p_course.paragraph_format.space_after = Pt(18)
     r = p_course.add_run("《软件工程》大作业说明书")
     set_run_font(r, cn_font=FONT_HEI, en_font=FONT_EN, size_pt=22, bold=True)  # 二号
 
     p_title = doc.add_paragraph()
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_title.paragraph_format.space_after = Pt(42)
+    p_title.paragraph_format.space_after = Pt(34)
     r = p_title.add_run(cfg["title"])
     set_run_font(r, cn_font=FONT_HEI, en_font=FONT_EN, size_pt=18, bold=True, color=RGBColor(29, 78, 216))  # 小二
 
@@ -297,13 +339,14 @@ def main():
     for label, val in cover_fields:
         pf_line = doc.add_paragraph()
         pf_line.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        pf_line.paragraph_format.left_indent = Cm(2.8)
-        pf_line.paragraph_format.space_before = Pt(6)
-        pf_line.paragraph_format.space_after = Pt(6)
+        pf_line.paragraph_format.left_indent = Cm(2.0)
+        pf_line.paragraph_format.space_before = Pt(4)
+        pf_line.paragraph_format.space_after = Pt(4)
+        pf_line.paragraph_format.line_spacing = 1.2
         r1 = pf_line.add_run(f"{label}：")
-        set_run_font(r1, cn_font=FONT_HEI, en_font=FONT_EN, size_pt=14, bold=True)
+        set_run_font(r1, cn_font=FONT_HEI, en_font=FONT_EN, size_pt=13, bold=True)
         r2 = pf_line.add_run(val)
-        set_run_font(r2, cn_font=FONT_SONG, en_font=FONT_EN, size_pt=13)
+        set_run_font(r2, cn_font=FONT_SONG, en_font=FONT_EN, size_pt=12)
 
     # =========================================================
     # 第二节：前置部分（中文摘要 + 关键词，罗马数字页码）

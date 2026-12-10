@@ -13,9 +13,11 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT / "docs"
+ASSETS_DIR = DOCS_DIR / "assets"
 SCREEN_DIR = DOCS_DIR / "screenshots"
 CFG_PATH = DOCS_DIR / "team-config.json"
 OUT_PPTX = DOCS_DIR / "面向校园社团的活动场地预约与冲突管理系统-答辩PPT.pptx"
+CREST_IMG = ASSETS_DIR / "scnu-crest.png"
 
 FONT_CN = "PingFang SC"
 
@@ -186,8 +188,11 @@ def main():
     s1 = prs.slides.add_slide(blank)
     set_bg(s1, NAVY)
     add_rect(s1, 0, 0, 0.22, 7.5, BLUE, rounded=False)
-    add_rect(s1, 0.85, 1.05, 3.6, 0.42, BLUE, rounded=True)
-    add_text_box(s1, 0.85, 1.1, 3.6, 0.34, f"{cfg['school']} · {cfg['college']}", font_size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    add_rect(s1, 0.85, 1.05, 4.1, 0.44, BLUE, rounded=True)
+    add_text_box(s1, 0.85, 1.1, 4.1, 0.36, f"{cfg['school']} · {cfg['college']}", font_size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    if CREST_IMG.exists():
+        add_rect(s1, 11.4, 0.65, 1.2, 1.32, WHITE, rounded=True)
+        s1.shapes.add_picture(str(CREST_IMG), Inches(11.49), Inches(0.73), height=Inches(1.16))
 
     add_text_box(s1, 0.85, 1.95, 11.6, 0.7, "《软件工程》课程大作业答辩汇报", font_size=20, bold=True, color=RGBColor(147, 197, 253))
     add_text_box(s1, 0.85, 2.55, 11.8, 1.4, cfg["title"], font_size=36, bold=True, color=WHITE)
