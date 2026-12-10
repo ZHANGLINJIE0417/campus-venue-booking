@@ -221,6 +221,29 @@ async function main() {
   await sleep(150);
   const venuesMobW = await cdp.evalJs('document.documentElement.scrollWidth');
   mobileChecks.push({ page: '02-venues', scrollWidth: venuesMobW, innerWidth: 390, noHorizontalOverflow: venuesMobW <= 390 });
+
+  // 点击手机端右下角「我的」导航并校验页面渲染与零横向溢出
+  await cdp.evalJs(`(() => {
+    const btn = Array.from(document.querySelectorAll('.mobile-bottom-nav button')).find(b => b.textContent.includes('我的'));
+    if (!btn) throw new Error('Mobile profile button not found');
+    btn.click();
+  })()`);
+  await cdp.waitFor(`document.body.innerText.includes('常用功能')`);
+  const profileMobW = await cdp.evalJs('document.documentElement.scrollWidth');
+  const profileCap = await cdp.capturePng('10-mobile-profile.png');
+  profileCap.viewport = '390x844';
+  profileCap.noHorizontalOverflow = profileMobW <= 390;
+  mobileChecks.push({ page: '10-mobile-profile', scrollWidth: profileMobW, innerWidth: 390, noHorizontalOverflow: profileMobW <= 390 });
+  results.push(profileCap);
+
+  // 点击左下角「首页」回到场馆列表
+  await cdp.evalJs(`(() => {
+    const btn = Array.from(document.querySelectorAll('.mobile-bottom-nav button')).find(b => b.textContent.includes('首页'));
+    if (!btn) throw new Error('Mobile home button not found');
+    btn.click();
+  })()`);
+  await cdp.waitFor(`document.querySelectorAll('.venue-card').length >= 4`);
+
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width: 1366, height: 768, deviceScaleFactor: 2, mobile: false
   });

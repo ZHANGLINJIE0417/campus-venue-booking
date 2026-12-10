@@ -12,6 +12,7 @@ import CheckinStatsPage from './pages/CheckinStatsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import MyReservationsPage from './pages/MyReservationsPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import VenueDetailPage from './pages/VenueDetailPage.jsx';
 import VenueManagePage from './pages/VenueManagePage.jsx';
 import VenuesPage from './pages/VenuesPage.jsx';
@@ -138,11 +139,7 @@ export default function App() {
     { id: 'admin', label: '系统管理', show: isSysAdmin }
   ].filter((item) => item.show);
 
-  const mobileTabFour = isVenueAdmin
-    ? { id: 'approvals', label: '审批' }
-    : isSysAdmin
-      ? { id: 'admin', label: '管理' }
-      : { id: 'guide', label: '须知' };
+  const mobileTabFour = { id: 'profile', label: '我的' };
 
   const switchTopTab = (tabId) => {
     setActiveTab(tabId);
@@ -150,6 +147,13 @@ export default function App() {
       setHomeSubView('list');
     }
     refreshUnread();
+  };
+
+  const openGuide = () => {
+    switchTopTab('venues');
+    setTimeout(() => {
+      document.getElementById('booking-guide-section')?.scrollIntoView({ behavior: 'smooth' });
+    }, 80);
   };
 
   const adminMobileTabs = navItems.filter((item) =>
@@ -181,7 +185,12 @@ export default function App() {
         </nav>
 
         <div className="user-bar">
-          <span className="user-name-text">
+          <span
+            className="user-name-text"
+            style={{ cursor: 'pointer' }}
+            title="点击查看个人中心"
+            onClick={() => switchTopTab('profile')}
+          >
             {user.name}（{user.roles.map((r) => ROLE_LABELS[r] || r).join(' / ')}）
           </span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
@@ -254,6 +263,15 @@ export default function App() {
         {activeTab === 'venue-manage' && (isVenueAdmin || isSysAdmin) && <VenueManagePage user={user} onRefreshUser={refreshMe} />}
         {activeTab === 'checkin-stats' && isVenueAdmin && <CheckinStatsPage />}
         {activeTab === 'notifications' && <NotificationsPage onUnreadChange={setUnreadCount} />}
+        {activeTab === 'profile' && (
+          <ProfilePage
+            user={user}
+            unreadCount={unreadCount}
+            onNavigateTab={switchTopTab}
+            onOpenGuide={openGuide}
+            onLogout={handleLogout}
+          />
+        )}
         {activeTab === 'admin' && isSysAdmin && <AdminPage onRefreshUser={refreshMe} />}
       </main>
 
@@ -287,16 +305,7 @@ export default function App() {
         <button
           type="button"
           className={`mobile-tab-btn ${activeTab === mobileTabFour.id ? 'active' : ''}`}
-          onClick={() => {
-            if (mobileTabFour.id === 'guide') {
-              switchTopTab('venues');
-              setTimeout(() => {
-                document.getElementById('booking-guide-section')?.scrollIntoView({ behavior: 'smooth' });
-              }, 80);
-            } else {
-              switchTopTab(mobileTabFour.id);
-            }
-          }}
+          onClick={() => switchTopTab(mobileTabFour.id)}
         >
           <MobileIcon id="admin" />
           <span>{mobileTabFour.label}</span>
