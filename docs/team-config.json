@@ -14,29 +14,29 @@
       "name": "樊军政",
       "studentId": "202481313733",
       "role": "组长",
-      "modules": "项目进度与需求基线统筹、站内通知异步投递与失败重试模块、审计留痕与公共安全时间工具、验收评审与答辩组织",
-      "files": "notificationService.js, NotificationsPage.jsx, auditService.js, errors.js, time.js, crypto.js, docs/01-系统设计说明.md, docs/03-接口设计文档.md"
+      "modules": "需求基线与进度统筹、HTTP/HTTPS路由网关、核验签到与使用率统计导出、站内通知与失败重试、文档统筹与答辩组织",
+      "files": "index.js, app.js, checkinService.js, statsService.js, notificationService.js, CheckinStatsPage.jsx, NotificationsPage.jsx, docs/*"
     },
     {
       "name": "赖志鹏",
       "studentId": "202481313734",
       "role": "组员",
-      "modules": "前端单页架构与华师门户UI实现、场地筛选与三级钻取（首页/详情/预约）、我的预约与移动端个人中心、浏览器兼容性联调",
+      "modules": "前端单页架构与华师门户UI实现、场地筛选与三级钻取（首页/详情/预约）、我的预约与移动端个人中心、双端兼容性联调",
       "files": "App.jsx, api.js, styles.css, venueMeta.js, ConfirmModal.jsx, LoginPage.jsx, VenuesPage.jsx, VenueDetailPage.jsx, BookingPage.jsx, MyReservationsPage.jsx, ProfilePage.jsx"
     },
     {
       "name": "江南",
       "studentId": "202481313609",
       "role": "组员",
-      "modules": "账号认证限流与实时RBAC鉴权、场地维护与多段开放规则冲突拦截、停用影响预览与原子取消、审批工作台与系统管理后台",
-      "files": "authService.js, venueService.js, adminService.js, ApprovalsPage.jsx, VenueManagePage.jsx, AdminPage.jsx"
+      "modules": "账号认证限流与实时RBAC鉴权、场地维护与多段开放规则冲突拦截、停用影响预览与原子取消、审批工作台、系统管理与审计日志",
+      "files": "authService.js, venueService.js, adminService.js, auditService.js, ApprovalsPage.jsx, VenueManagePage.jsx, AdminPage.jsx"
     },
     {
       "name": "张林杰",
       "studentId": "202481313641",
-      "role": "核心技术负责",
-      "modules": "总体技术架构与数据库建模（14表+7触发器）、三层防重并发预约引擎与7天冲突推荐算法、HTTP/HTTPS网关与双保险状态结算、核验签到与停用差集统计导出、全量验收测试/50并发压测/容灾演练、Render云端部署及文档PPT统筹",
-      "files": "db.js, app.js, index.js, reservationService.js, recommendationService.js, reconcileService.js, checkinService.js, statsService.js, scheduler.js, seed.js, CheckinStatsPage.jsx, acceptance.test.js, load-test.mjs, backup/restore/drill/capture-screenshots, Dockerfile, render.yaml, 全套docs与PPT"
+      "role": "技术负责",
+      "modules": "数据库建模与7个硬约束触发器、三层防重并发预约引擎与7天冲突推荐算法、定时/惰性双保险状态结算、14项自动化验收与50并发压测、容灾演练与云端部署",
+      "files": "db.js, reservationService.js, recommendationService.js, reconcileService.js, scheduler.js, seed.js, acceptance.test.js, load-test.mjs, backup/restore/drill/capture-screenshots, Dockerfile, render.yaml"
     }
   ]
 }

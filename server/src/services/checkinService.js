@@ -1,7 +1,7 @@
 /**
  * 【模块职责】活动核验签到、窗口边界校验（两端包含）与重复签到幂等处理
  * 【对应需求编号】FR08, UC05, BR08, TC08
- * 【负责成员】张林杰
+ * 【负责成员】樊军政
  */
 import { getSettings, withTransaction } from '../db.js';
 import { formatBeijingIso } from '../time.js';

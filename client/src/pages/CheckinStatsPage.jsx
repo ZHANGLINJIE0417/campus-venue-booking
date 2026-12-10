@@ -1,7 +1,7 @@
 /**
  * 【模块职责】活动核验签到、现场异常终止、按场地与日期统计占用率及CSV导出
  * 【对应需求编号】FR08, FR10, UC05, 第8.1/10.2节
- * 【负责成员】张林杰
+ * 【负责成员】樊军政
  */
 import React, { useEffect, useState } from 'react';
 import { addDaysDateStr, apiRequest, formatIsoLocal, formatTimeRange, todayBeijingDate } from '../api.js';

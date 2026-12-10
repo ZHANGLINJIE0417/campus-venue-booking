@@ -1,7 +1,7 @@
 /**
  * 【模块职责】服务启动入口（自动识别HTTPS证书或HTTP开发模式、挂载定时任务与优雅退出）
  * 【对应需求编号】NFR04, NFR08
- * 【负责成员】张林杰
+ * 【负责成员】樊军政
  */
 import fs from 'node:fs';
 import http from 'node:http';
