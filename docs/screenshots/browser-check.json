@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-10T08:00:01.004Z",
+  "capturedAt": "2026-12-10T12:14:54.674Z",
   "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
   "viewport": "1366x768",
   "pages": [
@@ -20,6 +20,13 @@
       "scrollWidth": 1366,
       "innerWidth": 1366,
       "noHorizontalOverflow": true
+    },
+    {
+      "filename": "09-mobile-detail.png",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "noHorizontalOverflow": true,
+      "viewport": "390x844"
     },
     {
       "filename": "04-my-reservations.png",

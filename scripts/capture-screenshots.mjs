@@ -190,14 +190,42 @@ async function main() {
   await cdp.waitFor(`document.querySelector('.login-card') !== null`);
   results.push(await cdp.capturePng('01-login.png'));
 
-  // 2. student1 登录 -> 场地查询与时间表
+  // 2. student1 登录 -> L1 首页场地专题广场
   await loginWith('student1');
-  await cdp.waitFor(`document.querySelectorAll('.timeline-grid .slot-cell').length >= 14`);
+  await cdp.waitFor(`document.querySelectorAll('.venue-card').length >= 4`);
   results.push(await cdp.capturePng('02-venues-schedule.png'));
 
-  // 3. 预约填写页 -> 故意提交冲突时段(day+2 10:00-12:00 V101)触发 FR12 推荐面板
-  await clickNav('预约申请');
-  await cdp.waitFor(`document.querySelector('form') !== null`);
+  // 2B. 点击进入第一个场地 L2 详情子页面，检查 390x844 手机端自适应时段网格并截手机端核验图
+  await cdp.evalJs(`document.querySelector('.venue-card').click()`);
+  await cdp.waitFor(`document.querySelectorAll('.slot-grid .slot-tile').length >= 14`);
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true
+  });
+  await sleep(300);
+  const mobileScrollW = await cdp.evalJs('document.documentElement.scrollWidth');
+  const mobileCap = await cdp.capturePng('09-mobile-detail.png');
+  mobileCap.viewport = '390x844';
+  mobileCap.noHorizontalOverflow = mobileScrollW <= 390;
+
+  // 恢复 1366x768 桌面视口
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1366,
+    height: 768,
+    deviceScaleFactor: 2,
+    mobile: false
+  });
+  await sleep(250);
+
+  // 3. 从 L2 详情子页点击进入 L3 预约申请子页面 -> 提交冲突时段(day+2 10:00-12:00 V101)触发 FR12 推荐面板
+  await cdp.evalJs(`(() => {
+    const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('进入填写预约申请'));
+    if (!btn) throw new Error('Enter booking button not found');
+    btn.click();
+  })()`);
+  await cdp.waitFor(`document.querySelector('form') !== null && document.body.innerText.includes('返回场地详情')`);
   const day2 = addBeijingDays(getBeijingDateStr(nowMs), 2);
   await cdp.evalJs(`(() => {
     const setReactVal = (el, val) => {
@@ -221,6 +249,7 @@ async function main() {
   await cdp.evalJs(`document.querySelector('form button[type="submit"]').click()`);
   await cdp.waitFor(`document.body.innerText.includes('冲突时段推荐')`);
   results.push(await cdp.capturePng('03-booking-recommendations.png'));
+  results.push(mobileCap);
 
   // 4. 我的预约 + 展开第一条详情时间线
   await clickNav('我的预约');

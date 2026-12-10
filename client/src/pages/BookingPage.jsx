@@ -1,10 +1,11 @@
 /**
- * 【模块职责】预约申请表单、字段级错误定位、防连点幂等提交及冲突时FR12推荐方案重选
+ * 【模块职责】预约申请填写子页面（L3层级：带返回场地详情栏、当前场地横条、字段级报错及FR12冲突推荐重填）
  * 【对应需求编号】FR03, FR12, UC01, BR01-BR05, 第8.1/8.3节
  * 【负责成员】赖志鹏
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { addDaysDateStr, apiRequest, formatIsoLocal, todayBeijingDate } from '../api.js';
+import { getVenueCover } from '../venueMeta.js';
 
 function buildHalfHourOptions() {
   const opts = [];
@@ -24,9 +25,9 @@ function makeIdempotencyKey() {
   return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function BookingPage({ draft, onSubmitted }) {
+export default function BookingPage({ draft, onBackToDetail, onSubmitted }) {
   const [venues, setVenues] = useState([]);
-  const [venueId, setVenueId] = useState(draft?.venueId || '');
+  const [venueId, setVenueId] = useState(draft?.venueId ? String(draft.venueId) : '');
   const [date, setDate] = useState(draft?.date || addDaysDateStr(todayBeijingDate(), 2));
   const [startHm, setStartHm] = useState(draft?.startHm || '10:00');
   const [endHm, setEndHm] = useState(draft?.endHm || '12:00');
@@ -147,12 +148,36 @@ export default function BookingPage({ draft, onSubmitted }) {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h2 className="page-title">提交场地预约申请</h2>
-          <p className="page-sub">统一采用北京时间；单次 1–4 小时且不跨日；提交需提前 24 小时至 14 天</p>
+      {/* L3 子页面返回栏 */}
+      <div className="subpage-bar">
+        <button type="button" className="back-btn" onClick={() => onBackToDetail(Number(venueId), date)}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          返回场地详情
+        </button>
+        <div className="breadcrumb">
+          场地首页 / {selectedVenue ? `[${selectedVenue.code}] ${selectedVenue.name}` : '场地详情'} / 填写预约申请
         </div>
       </div>
+
+      {selectedVenue && (
+        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '12px 16px' }}>
+          <img
+            src={getVenueCover(selectedVenue)}
+            alt={selectedVenue.name}
+            style={{ width: 96, height: 54, objectFit: 'cover', borderRadius: 6, border: '1px solid #dce3ec', flexShrink: 0 }}
+          />
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ fontWeight: 700, fontSize: 15, color: '#163a70' }}>
+              [{selectedVenue.code}] {selectedVenue.name}
+            </div>
+            <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
+              位置：{selectedVenue.location} · 核定容量：{selectedVenue.capacity} 人 · 当前选择：{date} {startHm}~{endHm}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <div className="card">
@@ -222,11 +247,12 @@ export default function BookingPage({ draft, onSubmitted }) {
               />
             </div>
 
-            <div className="grid-3">
-              <div className={`field ${fieldError === 'startTime' ? 'has-error' : ''}`}>
-                <label>活动日期 *</label>
-                <input type="date" value={date} onChange={(e) => { setDate(e.target.value); resetKey(); }} />
-              </div>
+            <div className={`field ${fieldError === 'startTime' ? 'has-error' : ''}`}>
+              <label>活动日期 *</label>
+              <input type="date" value={date} onChange={(e) => { setDate(e.target.value); resetKey(); }} />
+            </div>
+
+            <div className="grid-2">
               <div className={`field ${fieldError === 'startTime' ? 'has-error' : ''}`}>
                 <label>开始时间 *</label>
                 <select value={startHm} onChange={(e) => { setStartHm(e.target.value); resetKey(); }}>
@@ -243,7 +269,7 @@ export default function BookingPage({ draft, onSubmitted }) {
 
             {selectedVenue && (
               <div className={`field ${fieldError === 'requiredEquipment' ? 'has-error' : ''}`}>
-                <label>设备需求（该场地支持：{selectedVenue.equipment.join('、') || '无'}）</label>
+                <label>设备需求（该场地配备：{selectedVenue.equipment.join('、') || '无'}）</label>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 4 }}>
                   {['投影仪', '音响', '话筒', '白板', 'LED屏', '录播', '视频会议', '镜墙', '计时器'].map((eq) => (
                     <label key={eq} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 400, cursor: 'pointer' }}>
@@ -269,7 +295,7 @@ export default function BookingPage({ draft, onSubmitted }) {
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 12, color: '#64748b' }}>幂等标识：<code>{idempotencyKey.slice(0, 12)}...</code></span>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
                 {submitting ? '正在校验并提交...' : '提交预约申请'}
@@ -281,7 +307,7 @@ export default function BookingPage({ draft, onSubmitted }) {
         <div>
           <div className="card">
             <h3 className="card-title">预约规则提示（BR01–BR06）</h3>
-            <ul style={{ margin: 0, paddingLeft: 18, color: '#334155', fontSize: 13 }}>
+            <ul style={{ margin: 0, paddingLeft: 18, color: '#334155', fontSize: 13, lineHeight: 1.7 }}>
               <li>时间对齐：起止时间须按 30 分钟对齐，允许首尾相接（如 10:00–12:00 与 12:00–13:00）。</li>
               <li>预约窗口：距当前至少提前 24 小时、最多 14 天；单次 1 至 4 小时且不跨日。</li>
               <li>额度限制：每名申请人同时最多持有 3 条未结束预约（待审批/已批准/已签到合计）。</li>
@@ -290,11 +316,11 @@ export default function BookingPage({ draft, onSubmitted }) {
           </div>
 
           {recommendations.length > 0 && (
-            <div className="card" style={{ borderColor: '#f59e0b', background: '#fffbeb' }}>
+            <div className="card" style={{ borderColor: '#d97706', background: '#fffbeb' }}>
               <h3 className="card-title" style={{ color: '#92400e' }}>冲突时段推荐（未来 7 天可用方案，仅推荐不预占）</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {recommendations.map((rec, idx) => (
-                  <div key={idx} style={{ background: '#fff', border: '1px solid #fde68a', borderRadius: 8, padding: 10 }}>
+                  <div key={idx} style={{ background: '#fff', border: '1px solid #f3d082', borderRadius: 6, padding: 10 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong>[{rec.venueCode}] {rec.venueName}</strong>
                       {rec.sameVenue && <span className="badge badge-blue">同场地优先</span>}
