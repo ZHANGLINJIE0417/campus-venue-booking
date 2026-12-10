@@ -1,0 +1,11 @@
+node_modules/
+client/node_modules/
+client/dist/
+.venv/
+data/
+backups/
+certs/
+.git/
+.env
+*.log
+.DS_Store

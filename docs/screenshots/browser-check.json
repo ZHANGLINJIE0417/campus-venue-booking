@@ -1,0 +1,56 @@
+{
+  "capturedAt": "2026-12-10T08:00:01.004Z",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "viewport": "1366x768",
+  "pages": [
+    {
+      "filename": "01-login.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "02-venues-schedule.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "03-booking-recommendations.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "04-my-reservations.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "05-approvals.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "06-venue-manage.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "07-checkin-stats.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    },
+    {
+      "filename": "08-admin-audit.png",
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "allNoHorizontalOverflow": true
+}

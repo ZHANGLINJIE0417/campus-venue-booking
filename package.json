@@ -1,0 +1,29 @@
+{
+  "name": "campus-venue-booking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "description": "面向校园社团的活动场地预约与冲突管理系统",
+  "scripts": {
+    "dev": "node server/src/index.js --http",
+    "dev:client": "npm --prefix client run dev",
+    "start": "node server/src/index.js --http",
+    "start:https": "node server/src/index.js",
+    "start:cloud": "HOST=0.0.0.0 DISABLE_HTTPS=1 node server/src/index.js",
+    "seed": "node server/scripts/seed.js",
+    "seed:load": "node server/scripts/seed.js --scale=load",
+    "build": "npm --prefix client run build",
+    "test": "node --test server/tests/acceptance.test.js",
+    "gen-cert": "bash scripts/gen-cert.sh",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
+    "drill": "node scripts/drill-backup-restore.mjs",
+    "load-test": "node scripts/load-test.mjs --duration=30",
+    "load-test:full": "node scripts/load-test.mjs --duration=600",
+    "docs:build": ".venv/bin/python scripts/build-docx.py && .venv/bin/python scripts/build-pptx.py",
+    "pack": "bash scripts/pack-submission.sh"
+  }
+}

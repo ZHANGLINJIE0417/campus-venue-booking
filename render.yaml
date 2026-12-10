@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: campus-venue-booking
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DISABLE_HTTPS
+        value: "1"
+      - key: AUTO_SEED
+        value: "1"
+      - key: DB_PATH
+        value: /app/data/campus_booking.db
